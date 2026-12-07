@@ -19,10 +19,8 @@ package v1
 import (
 	json "encoding/json"
 
-	appsv1 "k8s.io/api/apps/v1"
 	autoscalingv2 "k8s.io/api/autoscaling/v2"
 	k8sv1 "k8s.io/api/core/v1"
-	policyv1 "k8s.io/api/policy/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	intstr "k8s.io/apimachinery/pkg/util/intstr"
 )
@@ -76,14 +74,6 @@ const (
 	OutboundTrafficPolicyConfigModeRegistryOnly OutboundTrafficPolicyConfigMode = "REGISTRY_ONLY"
 )
 
-// +kubebuilder:validation:Enum=namespace;pod
-type SidecarInjectorConfigRevisionLabelPrecedence string
-
-const (
-	SidecarInjectorConfigRevisionLabelPrecedenceNamespace SidecarInjectorConfigRevisionLabelPrecedence = "namespace"
-	SidecarInjectorConfigRevisionLabelPrecedencePod       SidecarInjectorConfigRevisionLabelPrecedence = "pod"
-)
-
 // ArchConfig specifies the pod scheduling target architecture(amd64, ppc64le, s390x, arm64)
 // for all the Istio control plane components.
 type ArchConfig struct {
@@ -131,13 +121,12 @@ type CNIConfig struct {
 	//
 	// Examples:
 	// env:
-	//   ENV_VAR_1: value1
-	//   ENV_VAR_2: value2
+	//
+	//	ENV_VAR_1: value1
+	//	ENV_VAR_2: value2
 	Env map[string]string `json:"env,omitempty"`
 	// Additional labels to apply to the istio-cni DaemonSet.
 	DaemonSetLabels map[string]string `json:"daemonSetLabels,omitempty"`
-	// Additional annotations to apply to the istio-cni DaemonSet.
-	DaemonSetAnnotations map[string]string `json:"daemonSetAnnotations,omitempty"`
 	// Additional annotations to apply to the istio-cni Pods.
 	//
 	// Deprecated: Marked as deprecated in pkg/apis/values_types.proto.
@@ -186,19 +175,6 @@ type CNIConfig struct {
 	// See https://kubernetes.io/docs/tutorials/security/apparmor/
 	// https://kubernetes.io/docs/reference/labels-annotations-taints/#container-apparmor-security-beta-kubernetes-io
 	UseAppArmorAnnotation *bool `json:"useAppArmorAnnotation,omitempty"`
-	// The duration in seconds the istio-cni pod needs to terminate gracefully.
-	// Defaults to the Kubernetes default of 30 seconds.
-	// See: https://kubernetes.io/docs/concepts/containers/container-lifecycle-hooks/#hook-handler-execution
-	TerminationGracePeriodSeconds *int32 `json:"terminationGracePeriodSeconds,omitempty"`
-	// The update strategy for the CNI DaemonSet.
-	// See https://kubernetes.io/docs/tasks/manage-daemon/update-daemon-set/
-	UpdateStrategy *appsv1.DaemonSetUpdateStrategy `json:"updateStrategy,omitempty"`
-	// SELinux options for the CNI pod security context.
-	SeLinuxOptions *k8sv1.SELinuxOptions `json:"seLinuxOptions,omitempty"`
-	// K8s tolerations settings for CNI pods.
-	//
-	// See https://kubernetes.io/docs/concepts/configuration/taint-and-toleration/
-	Tolerations []k8sv1.Toleration `json:"tolerations,omitempty"`
 }
 
 type CNIUsageConfig struct {
@@ -221,13 +197,6 @@ type CNIAmbientConfig struct {
 	Ipv6 *bool `json:"ipv6,omitempty"`
 	// If enabled, and ambient is enabled, iptables reconciliation will be enabled.
 	ReconcileIptablesOnStartup *bool `json:"reconcileIptablesOnStartup,omitempty"`
-	// If ambient is enabled, these selectors are used to identify the ambient-enabled pods.
-	EnablementSelectors []CNIAmbientEnablementSelector `json:"enablementSelectors,omitempty"`
-	// If enabled, and ambient is enabled, the CNI agent will always share the network namespace
-	// of the host node it is running on.
-	ShareHostNetworkNamespace *bool `json:"shareHostNetworkNamespace,omitempty"`
-	// If enabled, the CNI plugin will retry checking whether a pod is ambient enabled when there are errors.
-	EnableAmbientDetectionRetry *bool `json:"enableAmbientDetectionRetry,omitempty"`
 }
 
 type CNIRepairConfig struct {
@@ -296,10 +265,11 @@ type DefaultPodDisruptionBudgetConfig struct {
 // Global Configuration for Istio components.
 type GlobalConfig struct {
 	// Specifies pod scheduling arch(amd64, ppc64le, s390x, arm64) and weight as follows:
-	//   0 - Never scheduled
-	//   1 - Least preferred
-	//   2 - No preference
-	//   3 - Most preferred
+	//
+	//	0 - Never scheduled
+	//	1 - Least preferred
+	//	2 - No preference
+	//	3 - Most preferred
 	//
 	// Deprecated: replaced by the affinity k8s settings which allows architecture nodeAffinity configuration of this behavior.
 	//
@@ -386,19 +356,19 @@ type GlobalConfig struct {
 	// it still need to be configured manually).
 	//
 	// meshNetworks:
-	//   network1:
-	//     endpoints:
-	//     - fromCidr: "192.168.0.1/24"
-	//     gateways:
-	//     - address: 1.1.1.1
-	//       port: 80
-	//   network2:
-	//     endpoints:
-	//     - fromRegistry: reg1
-	//     gateways:
-	//     - registryServiceName: istio-ingressgateway.istio-system.svc.cluster.local
-	//       port: 443
 	//
+	//	network1:
+	//	  endpoints:
+	//	  - fromCidr: "192.168.0.1/24"
+	//	  gateways:
+	//	  - address: 1.1.1.1
+	//	    port: 80
+	//	network2:
+	//	  endpoints:
+	//	  - fromRegistry: reg1
+	//	  gateways:
+	//	  - registryServiceName: istio-ingressgateway.istio-system.svc.cluster.local
+	//	    port: 443
 	MeshNetworks map[string]Network `json:"meshNetworks,omitempty"`
 	// Specifies the Configuration for Istio mesh across multiple clusters through Istio gateways.
 	MultiCluster *MultiClusterConfig `json:"multiCluster,omitempty"`
@@ -619,8 +589,9 @@ type PilotConfig struct {
 	//
 	// Examples:
 	// env:
-	//   ENV_VAR_1: value1
-	//   ENV_VAR_2: value2
+	//
+	//	ENV_VAR_1: value1
+	//	ENV_VAR_2: value2
 	Env map[string]string `json:"env,omitempty"`
 	// K8s affinity to set on the Pilot Pods.
 	Affinity *k8sv1.Affinity `json:"affinity,omitempty"`
@@ -671,8 +642,6 @@ type PilotConfig struct {
 	SeccompProfile *k8sv1.SeccompProfile `json:"seccompProfile,omitempty"`
 	// The k8s topologySpreadConstraints for the Pilot pods.
 	TopologySpreadConstraints []k8sv1.TopologySpreadConstraint `json:"topologySpreadConstraints,omitempty"`
-	// The k8s terminationGracePeriodSeconds for the Pilot pods.
-	TerminationGracePeriodSeconds *uint32 `json:"terminationGracePeriodSeconds,omitempty"`
 	// Additional container arguments for the Pilot container.
 	ExtraContainerArgs []string `json:"extraContainerArgs,omitempty"`
 	// Additional volumeMounts to add to the Pilot container.
@@ -705,17 +674,6 @@ type PilotConfig struct {
 	EnvVarFrom []k8sv1.EnvVar `json:"envVarFrom,omitempty"`
 	// Select a custom name for istiod's plugged-in CA CRL ConfigMap.
 	CrlConfigMapName *string `json:"crlConfigMapName,omitempty"`
-	// Init containers for the istiod pod.
-	InitContainers []k8sv1.Container `json:"initContainers,omitempty"`
-	// Pod disruption budget for istiod.
-	// See https://kubernetes.io/docs/concepts/workloads/pods/disruptions/
-	Pdb *policyv1.PodDisruptionBudgetSpec `json:"pdb,omitempty"`
-	// Annotations for the istiod deployment.
-	DeploymentAnnotations map[string]string `json:"deploymentAnnotations,omitempty"`
-	// Annotations for the sidecar injector webhook.
-	SidecarInjectorWebhookAnnotations map[string]string `json:"sidecarInjectorWebhookAnnotations,omitempty"`
-	// The name of the ztunnel that istiod should trust for mTLS.
-	TrustedZtunnelName *string `json:"trustedZtunnelName,omitempty"`
 }
 
 type PilotTaintControllerConfig struct {
@@ -890,9 +848,6 @@ type ProxyInitConfig struct {
 	//
 	// Deprecated: Marked as deprecated in pkg/apis/values_types.proto.
 	Resources *k8sv1.ResourceRequirements `json:"resources,omitempty"`
-	// Bypasses iptables idempotency handling, and attempts to apply iptables rules regardless of table state, which may cause unrecoverable failures.
-	// Do not use unless you need to work around an issue of the idempotency handling. This flag will be removed in future releases.
-	ForceApplyIptables *bool `json:"forceApplyIptables,omitempty"`
 }
 
 // Configuration for K8s resource requests.
@@ -924,9 +879,6 @@ type SidecarInjectorConfig struct {
 	EnableNamespacesByDefault *bool `json:"enableNamespacesByDefault,omitempty"`
 	// Setting this to `IfNeeded` will result in the sidecar injector being run again if additional mutations occur. Default: Never
 	ReinvocationPolicy *string `json:"reinvocationPolicy,omitempty"`
-	// Controls whether namespace or pod istio.io/rev labels are preferred for revisioned injection.
-	// Valid values are namespace (default) and pod.
-	RevisionLabelPrecedence SidecarInjectorConfigRevisionLabelPrecedence `json:"revisionLabelPrecedence,omitempty"`
 	// Instructs Istio to not inject the sidecar on those pods, based on labels that are present in those pods.
 	//
 	// Annotations in the pods have higher precedence than the label selectors.
@@ -935,7 +887,7 @@ type SidecarInjectorConfig struct {
 	NeverInjectSelector []metav1.LabelSelector `json:"neverInjectSelector,omitempty"`
 	// See NeverInjectSelector.
 	AlwaysInjectSelector []metav1.LabelSelector `json:"alwaysInjectSelector,omitempty"`
-	//  If true, webhook or istioctl injector will rewrite PodSpec for liveness health check to redirect request to sidecar. This makes liveness check work even when mTLS is enabled.
+	// If true, webhook or istioctl injector will rewrite PodSpec for liveness health check to redirect request to sidecar. This makes liveness check work even when mTLS is enabled.
 	RewriteAppHTTPProbe *bool `json:"rewriteAppHTTPProbe,omitempty"`
 	// injectedAnnotations are additional annotations that will be added to the pod spec after injection
 	// This is primarily to support PSP annotations.
@@ -945,10 +897,11 @@ type SidecarInjectorConfig struct {
 	// Templates defines a set of custom injection templates that can be used. For example, defining:
 	//
 	// templates:
-	//   hello: |
-	//     metadata:
-	//       labels:
-	//         hello: world
+	//
+	//	hello: |
+	//	  metadata:
+	//	    labels:
+	//	      hello: world
 	//
 	// Then starting a pod with the `inject.istio.io/templates: hello` annotation, will result in the pod
 	// being injected with the hello=world labels.
@@ -1012,9 +965,6 @@ type BaseConfig struct {
 
 	// validation webhook CA bundle
 	ValidationCABundle *string `json:"validationCABundle,omitempty"`
-	// Failure policy for the validation webhook. Defaults to `Ignore` on install, and is
-	// left unset on upgrade so the value set at runtime by the webhook controller is kept.
-	ValidationFailurePolicy *string `json:"validationFailurePolicy,omitempty"`
 }
 
 type IstiodRemoteConfig struct {
@@ -1104,10 +1054,6 @@ type WaypointConfig struct {
 	// K8s tolerations settings.
 	//
 	// See https://kubernetes.io/docs/concepts/configuration/taint-and-toleration/
-	Tolerations []*k8sv1.Toleration `json:"tolerations,omitempty"`
-
-	// +hidefromdoc
-	// Deprecated: Use tolerations instead. This field is kept for backward compatibility and is ignored.
 	Toleration []*k8sv1.Toleration `json:"toleration,omitempty"`
 }
 
@@ -1117,506 +1063,7 @@ type NetworkPolicyConfig struct {
 	Enabled *bool `json:"enabled,omitempty"`
 }
 
-const filePkgApisValuesTypesProtoRawDesc = "" +
-	"\n" +
-	"\x1bpkg/apis/values_types.proto\x12\x17istio.operator.v1alpha1\x1a\x19google/protobuf/any.proto\x1a\x1egoogle/protobuf/duration.proto\x1a\x1cgoogle/protobuf/struct.proto\x1a\x1egoogle/protobuf/wrappers.proto\"h\n" +
-	"\n" +
-	"ArchConfig\x12\x14\n" +
-	"\x05amd64\x18\x01 \x01(\rR\x05amd64\x12\x18\n" +
-	"\appc64le\x18\x02 \x01(\rR\appc64le\x12\x14\n" +
-	"\x05s390x\x18\x03 \x01(\rR\x05s390x\x12\x14\n" +
-	"\x05arm64\x18\x04 \x01(\rR\x05arm64\"\xb2\x0f\n" +
-	"\tCNIConfig\x124\n" +
-	"\aenabled\x18\x01 \x01(\v2\x1a.google.protobuf.BoolValueR\aenabled\x12\x10\n" +
-	"\x03hub\x18\x02 \x01(\tR\x03hub\x12(\n" +
-	"\x03tag\x18\x03 \x01(\v2\x16.google.protobuf.ValueR\x03tag\x12\x18\n" +
-	"\avariant\x18\x1d \x01(\tR\avariant\x12\x14\n" +
-	"\x05image\x18\x04 \x01(\tR\x05image\x12\x1e\n" +
-	"\n" +
-	"pullPolicy\x18\x05 \x01(\tR\n" +
-	"pullPolicy\x12\x1c\n" +
-	"\tcniBinDir\x18\x06 \x01(\tR\tcniBinDir\x12\x1e\n" +
-	"\n" +
-	"cniConfDir\x18\a \x01(\tR\n" +
-	"cniConfDir\x12(\n" +
-	"\x0fcniConfFileName\x18\b \x01(\tR\x0fcniConfFileName\x12 \n" +
-	"\vcniNetnsDir\x18\x1f \x01(\tR\vcniNetnsDir\x12,\n" +
-	"\x11excludeNamespaces\x18\t \x03(\tR\x11excludeNamespaces\x123\n" +
-	"\baffinity\x18\x14 \x01(\v2\x17.google.protobuf.StructR\baffinity\x12)\n" +
-	"\x03env\x18  \x01(\v2\x17.google.protobuf.StructR\x03env\x12A\n" +
-	"\x0fdaemonSetLabels\x18! \x01(\v2\x17.google.protobuf.StructR\x0fdaemonSetLabels\x12K\n" +
-	"\x14daemonSetAnnotations\x18& \x01(\v2\x17.google.protobuf.StructR\x14daemonSetAnnotations\x12C\n" +
-	"\x0epodAnnotations\x18\n" +
-	" \x01(\v2\x17.google.protobuf.StructB\x02\x18\x01R\x0epodAnnotations\x125\n" +
-	"\tpodLabels\x18\" \x01(\v2\x17.google.protobuf.StructR\tpodLabels\x12(\n" +
-	"\x10psp_cluster_role\x18\v \x01(\tR\x0epspClusterRole\x12\x1e\n" +
-	"\blogLevel\x18\f \x01(\tB\x02\x18\x01R\blogLevel\x12F\n" +
-	"\alogging\x18\x19 \x01(\v2,.istio.operator.v1alpha1.GlobalLoggingConfigR\alogging\x12@\n" +
-	"\x06repair\x18\r \x01(\v2(.istio.operator.v1alpha1.CNIRepairConfigR\x06repair\x124\n" +
-	"\achained\x18\x0e \x01(\v2\x1a.google.protobuf.BoolValueR\achained\x12P\n" +
-	"\x0fresource_quotas\x18\x10 \x01(\v2'.istio.operator.v1alpha1.ResourceQuotasR\x0eresourceQuotas\x12@\n" +
-	"\tresources\x18\x11 \x01(\v2\".istio.operator.v1alpha1.ResourcesR\tresources\x12>\n" +
-	"\n" +
-	"privileged\x18\x12 \x01(\v2\x1a.google.protobuf.BoolValueB\x02\x18\x01R\n" +
-	"privileged\x12?\n" +
-	"\x0eseccompProfile\x18\x13 \x01(\v2\x17.google.protobuf.StructR\x0eseccompProfile\x12C\n" +
-	"\aambient\x18\x15 \x01(\v2).istio.operator.v1alpha1.CNIAmbientConfigR\aambient\x12\x1a\n" +
-	"\bprovider\x18\x16 \x01(\tR\bprovider\x12Z\n" +
-	"\x15rollingMaxUnavailable\x18\x17 \x01(\v2$.istio.operator.v1alpha1.IntOrStringR\x15rollingMaxUnavailable\x12L\n" +
-	"\x13istioOwnedCNIConfig\x18# \x01(\v2\x1a.google.protobuf.BoolValueR\x13istioOwnedCNIConfig\x12@\n" +
-	"\x1bistioOwnedCNIConfigFileName\x18$ \x01(\tR\x1bistioOwnedCNIConfigFileName\x12P\n" +
-	"\x15useAppArmorAnnotation\x18% \x01(\v2\x1a.google.protobuf.BoolValueR\x15useAppArmorAnnotation\x12D\n" +
-	"\x1dterminationGracePeriodSeconds\x18' \x01(\x05R\x1dterminationGracePeriodSeconds\x12?\n" +
-	"\x0eupdateStrategy\x18( \x01(\v2\x17.google.protobuf.StructR\x0eupdateStrategy\x12?\n" +
-	"\x0eseLinuxOptions\x18) \x01(\v2\x17.google.protobuf.StructR\x0eseLinuxOptions\x129\n" +
-	"\vtolerations\x18* \x03(\v2\x17.google.protobuf.StructR\vtolerations\"\x9c\x01\n" +
-	"\x0eCNIUsageConfig\x124\n" +
-	"\aenabled\x18\x01 \x01(\v2\x1a.google.protobuf.BoolValueR\aenabled\x128\n" +
-	"\achained\x18\x02 \x01(\v2\x1a.google.protobuf.BoolValueB\x02\x18\x01R\achained\x12\x1a\n" +
-	"\bprovider\x18\x03 \x01(\tR\bprovider\"\xb1\x04\n" +
-	"\x10CNIAmbientConfig\x124\n" +
-	"\aenabled\x18\x01 \x01(\v2\x1a.google.protobuf.BoolValueR\aenabled\x12\x1c\n" +
-	"\tconfigDir\x18\x03 \x01(\tR\tconfigDir\x12:\n" +
-	"\n" +
-	"dnsCapture\x18\x05 \x01(\v2\x1a.google.protobuf.BoolValueR\n" +
-	"dnsCapture\x12.\n" +
-	"\x04ipv6\x18\a \x01(\v2\x1a.google.protobuf.BoolValueR\x04ipv6\x12Z\n" +
-	"\x1areconcileIptablesOnStartup\x18\t \x01(\v2\x1a.google.protobuf.BoolValueR\x1areconcileIptablesOnStartup\x12I\n" +
-	"\x13enablementSelectors\x18\n" +
-	" \x03(\v2\x17.google.protobuf.StructR\x13enablementSelectors\x12X\n" +
-	"\x19shareHostNetworkNamespace\x18\v \x01(\v2\x1a.google.protobuf.BoolValueR\x19shareHostNetworkNamespace\x12\\\n" +
-	"\x1benableAmbientDetectionRetry\x18\f \x01(\v2\x1a.google.protobuf.BoolValueR\x1benableAmbientDetectionRetry\"\xad\x03\n" +
-	"\x0fCNIRepairConfig\x124\n" +
-	"\aenabled\x18\x01 \x01(\v2\x1a.google.protobuf.BoolValueR\aenabled\x12\x10\n" +
-	"\x03hub\x18\x02 \x01(\tR\x03hub\x12(\n" +
-	"\x03tag\x18\x03 \x01(\v2\x16.google.protobuf.ValueR\x03tag\x12\x14\n" +
-	"\x05image\x18\x04 \x01(\tR\x05image\x12\x1c\n" +
-	"\tlabelPods\x18\x05 \x01(\bR\tlabelPods\x12\x1e\n" +
-	"\n" +
-	"repairPods\x18\v \x01(\bR\n" +
-	"repairPods\x12&\n" +
-	"\fcreateEvents\x18\x06 \x01(\tB\x02\x18\x01R\fcreateEvents\x12\x1e\n" +
-	"\n" +
-	"deletePods\x18\a \x01(\bR\n" +
-	"deletePods\x12,\n" +
-	"\x11brokenPodLabelKey\x18\b \x01(\tR\x11brokenPodLabelKey\x120\n" +
-	"\x13brokenPodLabelValue\x18\t \x01(\tR\x13brokenPodLabelValue\x12,\n" +
-	"\x11initContainerName\x18\n" +
-	" \x01(\tR\x11initContainerName\"Z\n" +
-	"\x0eResourceQuotas\x124\n" +
-	"\aenabled\x18\x01 \x01(\v2\x1a.google.protobuf.BoolValueR\aenabled\x12\x12\n" +
-	"\x04pods\x18\x02 \x01(\x03R\x04pods\"U\n" +
-	"\x17TargetUtilizationConfig\x12:\n" +
-	"\x18targetAverageUtilization\x18\x01 \x01(\x05R\x18targetAverageUtilization\"\x99\x02\n" +
-	"\tResources\x12F\n" +
-	"\x06limits\x18\x01 \x03(\v2..istio.operator.v1alpha1.Resources.LimitsEntryR\x06limits\x12L\n" +
-	"\brequests\x18\x02 \x03(\v20.istio.operator.v1alpha1.Resources.RequestsEntryR\brequests\x1a9\n" +
-	"\vLimitsEntry\x12\x10\n" +
-	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
-	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\x1a;\n" +
-	"\rRequestsEntry\x12\x10\n" +
-	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
-	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"K\n" +
-	"\x0eServiceAccount\x129\n" +
-	"\vannotations\x18\x01 \x01(\v2\x17.google.protobuf.StructR\vannotations\"X\n" +
-	" DefaultPodDisruptionBudgetConfig\x124\n" +
-	"\aenabled\x18\x01 \x01(\v2\x1a.google.protobuf.BoolValueR\aenabled\"f\n" +
-	"\x16DefaultResourcesConfig\x12L\n" +
-	"\brequests\x18\x01 \x01(\v20.istio.operator.v1alpha1.ResourcesRequestsConfigR\brequests\"\xfb\x0e\n" +
-	"\x13EgressGatewayConfig\x12F\n" +
-	"\x10autoscaleEnabled\x18\x01 \x01(\v2\x1a.google.protobuf.BoolValueR\x10autoscaleEnabled\x12\"\n" +
-	"\fautoscaleMax\x18\x02 \x01(\rR\fautoscaleMax\x12\"\n" +
-	"\fautoscaleMin\x18\x03 \x01(\rR\fautoscaleMin\x12L\n" +
-	"\x06memory\x18\x04 \x01(\v20.istio.operator.v1alpha1.TargetUtilizationConfigB\x02\x18\x01R\x06memory\x12F\n" +
-	"\x03cpu\x18\x05 \x01(\v20.istio.operator.v1alpha1.TargetUtilizationConfigB\x02\x18\x01R\x03cpu\x12@\n" +
-	"\rcustomService\x18\x06 \x01(\v2\x1a.google.protobuf.BoolValueR\rcustomService\x124\n" +
-	"\aenabled\x18\a \x01(\v2\x1a.google.protobuf.BoolValueR\aenabled\x12)\n" +
-	"\x03env\x18\b \x01(\v2\x17.google.protobuf.StructR\x03env\x12P\n" +
-	"\x06labels\x18\t \x03(\v28.istio.operator.v1alpha1.EgressGatewayConfig.LabelsEntryR\x06labels\x12\x12\n" +
-	"\x04name\x18\x19 \x01(\tR\x04name\x12?\n" +
-	"\fnodeSelector\x18\n" +
-	" \x01(\v2\x17.google.protobuf.StructB\x02\x18\x01R\fnodeSelector\x12C\n" +
-	"\x0epodAnnotations\x18\v \x01(\v2\x17.google.protobuf.StructB\x02\x18\x01R\x0epodAnnotations\x12_\n" +
-	"\x1cpodAntiAffinityLabelSelector\x18\f \x03(\v2\x17.google.protobuf.StructB\x02\x18\x01R\x1cpodAntiAffinityLabelSelector\x12g\n" +
-	" podAntiAffinityTermLabelSelector\x18\r \x03(\v2\x17.google.protobuf.StructB\x02\x18\x01R podAntiAffinityTermLabelSelector\x12:\n" +
-	"\x05ports\x18\x0e \x03(\v2$.istio.operator.v1alpha1.PortsConfigR\x05ports\x12D\n" +
-	"\tresources\x18\x0f \x01(\v2\".istio.operator.v1alpha1.ResourcesB\x02\x18\x01R\tresources\x12K\n" +
-	"\rsecretVolumes\x18\x10 \x03(\v2%.istio.operator.v1alpha1.SecretVolumeR\rsecretVolumes\x12G\n" +
-	"\x12serviceAnnotations\x18\x11 \x01(\v2\x17.google.protobuf.StructR\x12serviceAnnotations\x12\x12\n" +
-	"\x04type\x18\x12 \x01(\tR\x04type\x12=\n" +
-	"\vtolerations\x18\x14 \x03(\v2\x17.google.protobuf.StructB\x02\x18\x01R\vtolerations\x12R\n" +
-	"\x0frollingMaxSurge\x18\x15 \x01(\v2$.istio.operator.v1alpha1.IntOrStringB\x02\x18\x01R\x0frollingMaxSurge\x12^\n" +
-	"\x15rollingMaxUnavailable\x18\x16 \x01(\v2$.istio.operator.v1alpha1.IntOrStringB\x02\x18\x01R\x15rollingMaxUnavailable\x12=\n" +
-	"\rconfigVolumes\x18\x17 \x03(\v2\x17.google.protobuf.StructR\rconfigVolumes\x12K\n" +
-	"\x14additionalContainers\x18\x18 \x03(\v2\x17.google.protobuf.StructR\x14additionalContainers\x128\n" +
-	"\trunAsRoot\x18\x1a \x01(\v2\x1a.google.protobuf.BoolValueR\trunAsRoot\x12,\n" +
-	"\x11injectionTemplate\x18\x1b \x01(\tR\x11injectionTemplate\x12O\n" +
-	"\x0eserviceAccount\x18\x1c \x01(\v2'.istio.operator.v1alpha1.ServiceAccountR\x0eserviceAccount\x12\x1e\n" +
-	"\n" +
-	"ipFamilies\x18\x1d \x03(\tR\n" +
-	"ipFamilies\x12&\n" +
-	"\x0eipFamilyPolicy\x18\x1e \x01(\tR\x0eipFamilyPolicy\x1a9\n" +
-	"\vLabelsEntry\x12\x10\n" +
-	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
-	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"\x8b\x03\n" +
-	"\x0eGatewaysConfig\x12^\n" +
-	"\x13istio_egressgateway\x18\x01 \x01(\v2,.istio.operator.v1alpha1.EgressGatewayConfigR\x13istio-egressgateway\x124\n" +
-	"\aenabled\x18\x02 \x01(\v2\x1a.google.protobuf.BoolValueR\aenabled\x12a\n" +
-	"\x14istio_ingressgateway\x18\x04 \x01(\v2-.istio.operator.v1alpha1.IngressGatewayConfigR\x14istio-ingressgateway\x12@\n" +
-	"\x0fsecurityContext\x18\n" +
-	" \x01(\v2\x16.google.protobuf.ValueR\x0fsecurityContext\x12>\n" +
-	"\x0eseccompProfile\x18\f \x01(\v2\x16.google.protobuf.ValueR\x0eseccompProfile\"\x9c\x16\n" +
-	"\fGlobalConfig\x12;\n" +
-	"\x04arch\x18\x01 \x01(\v2#.istio.operator.v1alpha1.ArchConfigB\x02\x18\x01R\x04arch\x12 \n" +
-	"\vcertSigners\x18D \x03(\tR\vcertSigners\x12F\n" +
-	"\x10configValidation\x18\x03 \x01(\v2\x1a.google.protobuf.BoolValueR\x10configValidation\x12M\n" +
-	"\x13defaultNodeSelector\x18\x06 \x01(\v2\x17.google.protobuf.StructB\x02\x18\x01R\x13defaultNodeSelector\x12y\n" +
-	"\x1adefaultPodDisruptionBudget\x18\a \x01(\v29.istio.operator.v1alpha1.DefaultPodDisruptionBudgetConfigR\x1adefaultPodDisruptionBudget\x12_\n" +
-	"\x10defaultResources\x18\t \x01(\v2/.istio.operator.v1alpha1.DefaultResourcesConfigB\x02\x18\x01R\x10defaultResources\x12K\n" +
-	"\x12defaultTolerations\x187 \x03(\v2\x17.google.protobuf.StructB\x02\x18\x01R\x12defaultTolerations\x12\x10\n" +
-	"\x03hub\x18\f \x01(\tR\x03hub\x12(\n" +
-	"\x0fimagePullPolicy\x18\r \x01(\tR\x0fimagePullPolicy\x12*\n" +
-	"\x10imagePullSecrets\x18% \x03(\tR\x10imagePullSecrets\x12&\n" +
-	"\x0eistioNamespace\x18\x0e \x01(\tR\x0eistioNamespace\x128\n" +
-	"\tlogAsJson\x18$ \x01(\v2\x1a.google.protobuf.BoolValueR\tlogAsJson\x12F\n" +
-	"\alogging\x18\x11 \x01(\v2,.istio.operator.v1alpha1.GlobalLoggingConfigR\alogging\x12\x16\n" +
-	"\x06meshID\x185 \x01(\tR\x06meshID\x12;\n" +
-	"\fmeshNetworks\x18\x13 \x01(\v2\x17.google.protobuf.StructR\fmeshNetworks\x12O\n" +
-	"\fmultiCluster\x18\x16 \x01(\v2+.istio.operator.v1alpha1.MultiClusterConfigR\fmultiCluster\x12\x18\n" +
-	"\anetwork\x18' \x01(\tR\anetwork\x126\n" +
-	"\x16podDNSSearchNamespaces\x18+ \x03(\tR\x16podDNSSearchNamespaces\x12^\n" +
-	"\x1comitSidecarInjectorConfigMap\x18& \x01(\v2\x1a.google.protobuf.BoolValueR\x1comitSidecarInjectorConfigMap\x12R\n" +
-	"\x16operatorManageWebhooks\x18) \x01(\v2\x1a.google.protobuf.BoolValueR\x16operatorManageWebhooks\x120\n" +
-	"\x11priorityClassName\x18\x1b \x01(\tB\x02\x18\x01R\x11priorityClassName\x12:\n" +
-	"\x05proxy\x18\x1c \x01(\v2$.istio.operator.v1alpha1.ProxyConfigR\x05proxy\x12H\n" +
-	"\n" +
-	"proxy_init\x18\x1d \x01(\v2(.istio.operator.v1alpha1.ProxyInitConfigR\n" +
-	"proxy_init\x124\n" +
-	"\x03sds\x18\x1e \x01(\v2\".istio.operator.v1alpha1.SDSConfigR\x03sds\x12(\n" +
-	"\x03tag\x18\x1f \x01(\v2\x16.google.protobuf.ValueR\x03tag\x12\x18\n" +
-	"\avariant\x18C \x01(\tR\avariant\x12=\n" +
-	"\x06tracer\x18! \x01(\v2%.istio.operator.v1alpha1.TracerConfigR\x06tracer\x12.\n" +
-	"\x12remotePilotAddress\x180 \x01(\tR\x12remotePilotAddress\x12=\n" +
-	"\x06istiod\x186 \x01(\v2%.istio.operator.v1alpha1.IstiodConfigR\x06istiod\x12,\n" +
-	"\x11pilotCertProvider\x188 \x01(\tR\x11pilotCertProvider\x12 \n" +
-	"\tjwtPolicy\x189 \x01(\tB\x02\x18\x01R\tjwtPolicy\x124\n" +
-	"\x03sts\x18: \x01(\v2\".istio.operator.v1alpha1.STSConfigR\x03sts\x12\x1a\n" +
-	"\brevision\x18; \x01(\tR\brevision\x12B\n" +
-	"\x0emountMtlsCerts\x18< \x01(\v2\x1a.google.protobuf.BoolValueR\x0emountMtlsCerts\x12\x1c\n" +
-	"\tcaAddress\x18= \x01(\tR\tcaAddress\x12B\n" +
-	"\x0eexternalIstiod\x18> \x01(\v2\x1a.google.protobuf.BoolValueR\x0eexternalIstiod\x12@\n" +
-	"\rconfigCluster\x18@ \x01(\v2\x1a.google.protobuf.BoolValueR\rconfigCluster\x12\x16\n" +
-	"\x06caName\x18A \x01(\tR\x06caName\x12\x1a\n" +
-	"\bplatform\x18E \x01(\tR\bplatform\x12\x1e\n" +
-	"\n" +
-	"ipFamilies\x18F \x03(\tR\n" +
-	"ipFamilies\x12&\n" +
-	"\x0eipFamilyPolicy\x18G \x01(\tR\x0eipFamilyPolicy\x12C\n" +
-	"\bwaypoint\x18H \x01(\v2'.istio.operator.v1alpha1.WaypointConfigR\bwaypoint\x12(\n" +
-	"\x0ftrustBundleName\x18I \x01(\tR\x0ftrustBundleName\x12B\n" +
-	"\x0enativeNftables\x18J \x01(\v2\x1a.google.protobuf.BoolValueR\x0enativeNftables\x12R\n" +
-	"\rnetworkPolicy\x18K \x01(\v2,.istio.operator.v1alpha1.NetworkPolicyConfigR\rnetworkPolicy\x12L\n" +
-	"\rresourceScope\x18L \x01(\x0e2&.istio.operator.v1alpha1.ResourceScopeR\rresourceScope\x12I\n" +
-	"\fagentgateway\x18M \x01(\v2%.istio.operator.v1alpha1.AgentgatewayR\fagentgateway\x12F\n" +
-	"\x10enableReaderRBAC\x18N \x01(\v2\x1a.google.protobuf.BoolValueR\x10enableReaderRBAC\x12a\n" +
-	"\x14readerServiceAccount\x18O \x01(\v2-.istio.operator.v1alpha1.ReaderServiceAccountR\x14readerServiceAccount\"$\n" +
-	"\fAgentgateway\x12\x14\n" +
-	"\x05image\x18\x01 \x01(\tR\x05image\"H\n" +
-	"\x14ReaderServiceAccount\x12\x12\n" +
-	"\x04name\x18\x01 \x01(\tR\x04name\x12\x1c\n" +
-	"\tnamespace\x18\x02 \x01(\tR\tnamespace\"-\n" +
-	"\tSTSConfig\x12 \n" +
-	"\vservicePort\x18\x01 \x01(\rR\vservicePort\"R\n" +
-	"\fIstiodConfig\x12B\n" +
-	"\x0eenableAnalysis\x18\x02 \x01(\v2\x1a.google.protobuf.BoolValueR\x0eenableAnalysis\"+\n" +
-	"\x13GlobalLoggingConfig\x12\x14\n" +
-	"\x05level\x18\x01 \x01(\tR\x05level\"\xf1\x10\n" +
-	"\x14IngressGatewayConfig\x12F\n" +
-	"\x10autoscaleEnabled\x18\x01 \x01(\v2\x1a.google.protobuf.BoolValueR\x10autoscaleEnabled\x12\"\n" +
-	"\fautoscaleMax\x18\x02 \x01(\rR\fautoscaleMax\x12\"\n" +
-	"\fautoscaleMin\x18\x03 \x01(\rR\fautoscaleMin\x12L\n" +
-	"\x06memory\x18\x04 \x01(\v20.istio.operator.v1alpha1.TargetUtilizationConfigB\x02\x18\x01R\x06memory\x12F\n" +
-	"\x03cpu\x18\x05 \x01(\v20.istio.operator.v1alpha1.TargetUtilizationConfigB\x02\x18\x01R\x03cpu\x12@\n" +
-	"\rcustomService\x18\x06 \x01(\v2\x1a.google.protobuf.BoolValueR\rcustomService\x124\n" +
-	"\aenabled\x18\n" +
-	" \x01(\v2\x1a.google.protobuf.BoolValueR\aenabled\x12)\n" +
-	"\x03env\x18\v \x01(\v2\x17.google.protobuf.StructR\x03env\x12Q\n" +
-	"\x06labels\x18\x0f \x03(\v29.istio.operator.v1alpha1.IngressGatewayConfig.LabelsEntryR\x06labels\x12&\n" +
-	"\x0eloadBalancerIP\x18\x10 \x01(\tR\x0eloadBalancerIP\x12:\n" +
-	"\x18loadBalancerSourceRanges\x18\x11 \x03(\tR\x18loadBalancerSourceRanges\x12\x12\n" +
-	"\x04name\x18, \x01(\tR\x04name\x12?\n" +
-	"\fnodeSelector\x18\x13 \x01(\v2\x17.google.protobuf.StructB\x02\x18\x01R\fnodeSelector\x12C\n" +
-	"\x0epodAnnotations\x18\x14 \x01(\v2\x17.google.protobuf.StructB\x02\x18\x01R\x0epodAnnotations\x12_\n" +
-	"\x1cpodAntiAffinityLabelSelector\x18\x15 \x03(\v2\x17.google.protobuf.StructB\x02\x18\x01R\x1cpodAntiAffinityLabelSelector\x12g\n" +
-	" podAntiAffinityTermLabelSelector\x18\x16 \x03(\v2\x17.google.protobuf.StructB\x02\x18\x01R podAntiAffinityTermLabelSelector\x12:\n" +
-	"\x05ports\x18\x17 \x03(\v2$.istio.operator.v1alpha1.PortsConfigR\x05ports\x12&\n" +
-	"\freplicaCount\x18\x18 \x01(\rB\x02\x18\x01R\freplicaCount\x129\n" +
-	"\tresources\x18\x19 \x01(\v2\x17.google.protobuf.StructB\x02\x18\x01R\tresources\x12K\n" +
-	"\rsecretVolumes\x18\x1b \x03(\v2%.istio.operator.v1alpha1.SecretVolumeR\rsecretVolumes\x12G\n" +
-	"\x12serviceAnnotations\x18\x1c \x01(\v2\x17.google.protobuf.StructR\x12serviceAnnotations\x12\x12\n" +
-	"\x04type\x18\x1d \x01(\tR\x04type\x12R\n" +
-	"\x0frollingMaxSurge\x18\x1f \x01(\v2$.istio.operator.v1alpha1.IntOrStringB\x02\x18\x01R\x0frollingMaxSurge\x12^\n" +
-	"\x15rollingMaxUnavailable\x18  \x01(\v2$.istio.operator.v1alpha1.IntOrStringB\x02\x18\x01R\x15rollingMaxUnavailable\x124\n" +
-	"\x15externalTrafficPolicy\x18\" \x01(\tR\x15externalTrafficPolicy\x12=\n" +
-	"\vtolerations\x18# \x03(\v2\x17.google.protobuf.StructB\x02\x18\x01R\vtolerations\x12;\n" +
-	"\fingressPorts\x18$ \x03(\v2\x17.google.protobuf.StructR\fingressPorts\x12K\n" +
-	"\x14additionalContainers\x18% \x03(\v2\x17.google.protobuf.StructR\x14additionalContainers\x12=\n" +
-	"\rconfigVolumes\x18& \x03(\v2\x17.google.protobuf.StructR\rconfigVolumes\x128\n" +
-	"\trunAsRoot\x18- \x01(\v2\x1a.google.protobuf.BoolValueR\trunAsRoot\x12,\n" +
-	"\x11injectionTemplate\x18. \x01(\tR\x11injectionTemplate\x12O\n" +
-	"\x0eserviceAccount\x18/ \x01(\v2'.istio.operator.v1alpha1.ServiceAccountR\x0eserviceAccount\x12\x1e\n" +
-	"\n" +
-	"ipFamilies\x180 \x03(\tR\n" +
-	"ipFamilies\x12&\n" +
-	"\x0eipFamilyPolicy\x181 \x01(\tR\x0eipFamilyPolicy\x1a9\n" +
-	"\vLabelsEntry\x12\x10\n" +
-	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
-	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"\xe8\x01\n" +
-	"\x12MultiClusterConfig\x124\n" +
-	"\aenabled\x18\x01 \x01(\v2\x1a.google.protobuf.BoolValueR\aenabled\x12 \n" +
-	"\vclusterName\x18\x02 \x01(\tR\vclusterName\x12.\n" +
-	"\x12globalDomainSuffix\x18\x03 \x01(\tR\x12globalDomainSuffix\x12J\n" +
-	"\x12includeEnvoyFilter\x18\x04 \x01(\v2\x1a.google.protobuf.BoolValueR\x12includeEnvoyFilter\"\x96\x01\n" +
-	"\x1bOutboundTrafficPolicyConfig\x12M\n" +
-	"\x04mode\x18\x02 \x01(\x0e29.istio.operator.v1alpha1.OutboundTrafficPolicyConfig.ModeR\x04mode\"(\n" +
-	"\x04Mode\x12\r\n" +
-	"\tALLOW_ANY\x10\x00\x12\x11\n" +
-	"\rREGISTRY_ONLY\x10\x01\"\xa5\x16\n" +
-	"\vPilotConfig\x124\n" +
-	"\aenabled\x18\x01 \x01(\v2\x1a.google.protobuf.BoolValueR\aenabled\x12F\n" +
-	"\x10autoscaleEnabled\x18\x02 \x01(\v2\x1a.google.protobuf.BoolValueR\x10autoscaleEnabled\x12\"\n" +
-	"\fautoscaleMin\x18\x03 \x01(\rR\fautoscaleMin\x12\"\n" +
-	"\fautoscaleMax\x18\x04 \x01(\rR\fautoscaleMax\x12E\n" +
-	"\x11autoscaleBehavior\x18( \x01(\v2\x17.google.protobuf.StructR\x11autoscaleBehavior\x12&\n" +
-	"\freplicaCount\x18\x05 \x01(\rB\x02\x18\x01R\freplicaCount\x12\x14\n" +
-	"\x05image\x18\x06 \x01(\tR\x05image\x12$\n" +
-	"\rtraceSampling\x18\b \x01(\x01R\rtraceSampling\x12D\n" +
-	"\tresources\x18\t \x01(\v2\".istio.operator.v1alpha1.ResourcesB\x02\x18\x01R\tresources\x12F\n" +
-	"\x03cpu\x18\v \x01(\v20.istio.operator.v1alpha1.TargetUtilizationConfigB\x02\x18\x01R\x03cpu\x12?\n" +
-	"\fnodeSelector\x18\f \x01(\v2\x17.google.protobuf.StructB\x02\x18\x01R\fnodeSelector\x12c\n" +
-	"\x1fkeepaliveMaxServerConnectionAge\x18\r \x01(\v2\x19.google.protobuf.DurationR\x1fkeepaliveMaxServerConnectionAge\x12C\n" +
-	"\x10deploymentLabels\x18\x0e \x01(\v2\x17.google.protobuf.StructR\x10deploymentLabels\x125\n" +
-	"\tpodLabels\x18$ \x01(\v2\x17.google.protobuf.StructR\tpodLabels\x128\n" +
-	"\tconfigMap\x18\x12 \x01(\v2\x1a.google.protobuf.BoolValueR\tconfigMap\x12)\n" +
-	"\x03env\x18\x15 \x01(\v2\x17.google.protobuf.StructR\x03env\x123\n" +
-	"\baffinity\x18\x16 \x01(\v2\x17.google.protobuf.StructR\baffinity\x12R\n" +
-	"\x0frollingMaxSurge\x18\x18 \x01(\v2$.istio.operator.v1alpha1.IntOrStringB\x02\x18\x01R\x0frollingMaxSurge\x12^\n" +
-	"\x15rollingMaxUnavailable\x18\x19 \x01(\v2$.istio.operator.v1alpha1.IntOrStringB\x02\x18\x01R\x15rollingMaxUnavailable\x12=\n" +
-	"\vtolerations\x18\x1a \x03(\v2\x17.google.protobuf.StructB\x02\x18\x01R\vtolerations\x12C\n" +
-	"\x0epodAnnotations\x18\x1e \x01(\v2\x17.google.protobuf.StructB\x02\x18\x01R\x0epodAnnotations\x12G\n" +
-	"\x12serviceAnnotations\x18% \x01(\v2\x17.google.protobuf.StructR\x12serviceAnnotations\x12U\n" +
-	"\x19serviceAccountAnnotations\x188 \x01(\v2\x17.google.protobuf.StructR\x19serviceAccountAnnotations\x128\n" +
-	"\x17jwksResolverExtraRootCA\x18  \x01(\tR\x17jwksResolverExtraRootCA\x12\x10\n" +
-	"\x03hub\x18\" \x01(\tR\x03hub\x12(\n" +
-	"\x03tag\x18# \x01(\v2\x16.google.protobuf.ValueR\x03tag\x12\x18\n" +
-	"\avariant\x18' \x01(\tR\avariant\x12?\n" +
-	"\x0eseccompProfile\x18& \x01(\v2\x17.google.protobuf.StructR\x0eseccompProfile\x12U\n" +
-	"\x19topologySpreadConstraints\x18) \x03(\v2\x17.google.protobuf.StructR\x19topologySpreadConstraints\x12D\n" +
-	"\x1dterminationGracePeriodSeconds\x18@ \x01(\rR\x1dterminationGracePeriodSeconds\x12G\n" +
-	"\x12extraContainerArgs\x18* \x03(\v2\x17.google.protobuf.StructR\x12extraContainerArgs\x12;\n" +
-	"\fvolumeMounts\x181 \x03(\v2\x17.google.protobuf.StructR\fvolumeMounts\x121\n" +
-	"\avolumes\x183 \x03(\v2\x17.google.protobuf.StructR\avolumes\x12\x1e\n" +
-	"\n" +
-	"ipFamilies\x184 \x03(\tR\n" +
-	"ipFamilies\x12&\n" +
-	"\x0eipFamilyPolicy\x185 \x01(\tR\x0eipFamilyPolicy\x12L\n" +
-	"\x06memory\x186 \x01(\v20.istio.operator.v1alpha1.TargetUtilizationConfigB\x02\x18\x01R\x06memory\x129\n" +
-	"\x03cni\x187 \x01(\v2'.istio.operator.v1alpha1.CNIUsageConfigR\x03cni\x12I\n" +
-	"\x05taint\x189 \x01(\v23.istio.operator.v1alpha1.PilotTaintControllerConfigR\x05taint\x128\n" +
-	"\x17trustedZtunnelNamespace\x18; \x01(\tR\x17trustedZtunnelNamespace\x12O\n" +
-	"\fistiodRemote\x18= \x01(\v2+.istio.operator.v1alpha1.IstiodRemoteConfigR\fistiodRemote\x127\n" +
-	"\n" +
-	"envVarFrom\x18> \x03(\v2\x17.google.protobuf.StructR\n" +
-	"envVarFrom\x12*\n" +
-	"\x10crlConfigMapName\x18? \x01(\tR\x10crlConfigMapName\x12?\n" +
-	"\x0einitContainers\x18A \x03(\v2\x17.google.protobuf.StructR\x0einitContainers\x12)\n" +
-	"\x03pdb\x18B \x01(\v2\x17.google.protobuf.StructR\x03pdb\x12M\n" +
-	"\x15deploymentAnnotations\x18C \x01(\v2\x17.google.protobuf.StructR\x15deploymentAnnotations\x12e\n" +
-	"!sidecarInjectorWebhookAnnotations\x18D \x01(\v2\x17.google.protobuf.StructR!sidecarInjectorWebhookAnnotations\x12.\n" +
-	"\x12trustedZtunnelName\x18E \x01(\tR\x12trustedZtunnelName\"h\n" +
-	"\x1aPilotTaintControllerConfig\x12\x18\n" +
-	"\aenabled\x18\x01 \x01(\bR\aenabled\x12\x1c\n" +
-	"\tnamespace\x18\x02 \x01(\tR\tnamespace\x12\x12\n" +
-	"\x04name\x18\x03 \x01(\tR\x04name\"\xc6\x01\n" +
-	"\x12PilotIngressConfig\x12&\n" +
-	"\x0eingressService\x18\x01 \x01(\tR\x0eingressService\x12d\n" +
-	"\x15ingressControllerMode\x18\x02 \x01(\x0e2..istio.operator.v1alpha1.ingressControllerModeR\x15ingressControllerMode\x12\"\n" +
-	"\fingressClass\x18\x03 \x01(\tR\fingressClass\"I\n" +
-	"\x11PilotPolicyConfig\x124\n" +
-	"\aenabled\x18\x01 \x01(\v2\x1a.google.protobuf.BoolValueR\aenabled\"\x83\x01\n" +
-	"\x0fTelemetryConfig\x124\n" +
-	"\aenabled\x18\x01 \x01(\v2\x1a.google.protobuf.BoolValueR\aenabled\x12:\n" +
-	"\x02v2\x18\x03 \x01(\v2*.istio.operator.v1alpha1.TelemetryV2ConfigR\x02v2\"\xf8\x01\n" +
-	"\x11TelemetryV2Config\x124\n" +
-	"\aenabled\x18\x01 \x01(\v2\x1a.google.protobuf.BoolValueR\aenabled\x12T\n" +
-	"\n" +
-	"prometheus\x18\x02 \x01(\v24.istio.operator.v1alpha1.TelemetryV2PrometheusConfigR\n" +
-	"prometheus\x12W\n" +
-	"\vstackdriver\x18\x03 \x01(\v25.istio.operator.v1alpha1.TelemetryV2StackDriverConfigR\vstackdriver\"S\n" +
-	"\x1bTelemetryV2PrometheusConfig\x124\n" +
-	"\aenabled\x18\x01 \x01(\v2\x1a.google.protobuf.BoolValueR\aenabled\"T\n" +
-	"\x1cTelemetryV2StackDriverConfig\x124\n" +
-	"\aenabled\x18\x01 \x01(\v2\x1a.google.protobuf.BoolValueR\aenabled\"\x8d\x01\n" +
-	"\vPortsConfig\x12\x12\n" +
-	"\x04name\x18\x01 \x01(\tR\x04name\x12\x12\n" +
-	"\x04port\x18\x02 \x01(\x05R\x04port\x12\x1a\n" +
-	"\bnodePort\x18\x03 \x01(\x05R\bnodePort\x12\x1e\n" +
-	"\n" +
-	"targetPort\x18\x04 \x01(\x05R\n" +
-	"targetPort\x12\x1a\n" +
-	"\bprotocol\x18\x05 \x01(\tR\bprotocol\"\x85\n" +
-	"\n" +
-	"\vProxyConfig\x12\x1e\n" +
-	"\n" +
-	"autoInject\x18\x04 \x01(\tR\n" +
-	"autoInject\x12$\n" +
-	"\rclusterDomain\x18\x05 \x01(\tR\rclusterDomain\x12,\n" +
-	"\x11componentLogLevel\x18\x06 \x01(\tR\x11componentLogLevel\x12F\n" +
-	"\x0eenableCoreDump\x18\t \x01(\v2\x1a.google.protobuf.BoolValueB\x02\x18\x01R\x0eenableCoreDump\x120\n" +
-	"\x13excludeInboundPorts\x18\f \x01(\tR\x13excludeInboundPorts\x12(\n" +
-	"\x0fexcludeIPRanges\x18\r \x01(\tR\x0fexcludeIPRanges\x12\x14\n" +
-	"\x05image\x18\x0e \x01(\tR\x05image\x12(\n" +
-	"\x0fincludeIPRanges\x18\x10 \x01(\tR\x0fincludeIPRanges\x12\x1a\n" +
-	"\blogLevel\x18\x12 \x01(\tR\blogLevel\x12&\n" +
-	"\x0eoutlierLogPath\x18* \x01(\tR\x0eoutlierLogPath\x12:\n" +
-	"\n" +
-	"privileged\x18\x13 \x01(\v2\x1a.google.protobuf.BoolValueR\n" +
-	"privileged\x12B\n" +
-	"\x1creadinessInitialDelaySeconds\x18\x14 \x01(\rR\x1creadinessInitialDelaySeconds\x126\n" +
-	"\x16readinessPeriodSeconds\x18\x15 \x01(\rR\x16readinessPeriodSeconds\x12<\n" +
-	"\x19readinessFailureThreshold\x18\x16 \x01(\rR\x19readinessFailureThreshold\x12?\n" +
-	"\x0eseccompProfile\x18+ \x01(\v2\x17.google.protobuf.StructR\x0eseccompProfile\x12I\n" +
-	"\fstartupProbe\x18) \x01(\v2%.istio.operator.v1alpha1.StartupProbeR\fstartupProbe\x12\x1e\n" +
-	"\n" +
-	"statusPort\x18\x17 \x01(\rR\n" +
-	"statusPort\x12D\n" +
-	"\tresources\x18\x18 \x01(\v2\".istio.operator.v1alpha1.ResourcesB\x02\x18\x01R\tresources\x127\n" +
-	"\x06tracer\x18\x19 \x01(\x0e2\x1f.istio.operator.v1alpha1.tracerR\x06tracer\x122\n" +
-	"\x14excludeOutboundPorts\x18\x1c \x01(\tR\x14excludeOutboundPorts\x125\n" +
-	"\tlifecycle\x18$ \x01(\v2\x17.google.protobuf.StructR\tlifecycle\x12h\n" +
-	"\x1fholdApplicationUntilProxyStarts\x18% \x01(\v2\x1a.google.protobuf.BoolValueB\x02\x18\x01R\x1fholdApplicationUntilProxyStarts\x120\n" +
-	"\x13includeInboundPorts\x18& \x01(\tR\x13includeInboundPorts\x122\n" +
-	"\x14includeOutboundPorts\x18' \x01(\tR\x14includeOutboundPorts\"p\n" +
-	"\fStartupProbe\x124\n" +
-	"\aenabled\x18\x01 \x01(\v2\x1a.google.protobuf.BoolValueR\aenabled\x12*\n" +
-	"\x10failureThreshold\x18\x02 \x01(\rR\x10failureThreshold\"\x9d\x01\n" +
-	"\x0fProxyInitConfig\x12\x14\n" +
-	"\x05image\x18\x01 \x01(\tR\x05image\x12D\n" +
-	"\tresources\x18\x05 \x01(\v2\".istio.operator.v1alpha1.ResourcesB\x02\x18\x01R\tresources\x12.\n" +
-	"\x12forceApplyIptables\x18\x06 \x01(\bR\x12forceApplyIptables\"C\n" +
-	"\x17ResourcesRequestsConfig\x12\x10\n" +
-	"\x03cpu\x18\x01 \x01(\tR\x03cpu\x12\x16\n" +
-	"\x06memory\x18\x02 \x01(\tR\x06memory\">\n" +
-	"\tSDSConfig\x121\n" +
-	"\x05token\x18\x05 \x01(\v2\x17.google.protobuf.StructB\x02\x18\x01R\x05token\"`\n" +
-	"\fSecretVolume\x12\x1c\n" +
-	"\tmountPath\x18\x01 \x01(\tR\tmountPath\x12\x12\n" +
-	"\x04name\x18\x02 \x01(\tR\x04name\x12\x1e\n" +
-	"\n" +
-	"secretName\x18\x03 \x01(\tR\n" +
-	"secretName\"\x8f\x06\n" +
-	"\x15SidecarInjectorConfig\x12X\n" +
-	"\x19enableNamespacesByDefault\x18\x02 \x01(\v2\x1a.google.protobuf.BoolValueR\x19enableNamespacesByDefault\x12.\n" +
-	"\x12reinvocationPolicy\x18\x03 \x01(\tR\x12reinvocationPolicy\x12\x80\x01\n" +
-	"\x17revisionLabelPrecedence\x18\x19 \x01(\x0e2F.istio.operator.v1alpha1.SidecarInjectorConfig.RevisionLabelPrecedenceR\x17revisionLabelPrecedence\x12I\n" +
-	"\x13neverInjectSelector\x18\v \x03(\v2\x17.google.protobuf.StructR\x13neverInjectSelector\x12K\n" +
-	"\x14alwaysInjectSelector\x18\f \x03(\v2\x17.google.protobuf.StructR\x14alwaysInjectSelector\x12L\n" +
-	"\x13rewriteAppHTTPProbe\x18\x10 \x01(\v2\x1a.google.protobuf.BoolValueR\x13rewriteAppHTTPProbe\x12I\n" +
-	"\x13injectedAnnotations\x18\x13 \x01(\v2\x17.google.protobuf.StructR\x13injectedAnnotations\x12\"\n" +
-	"\finjectionURL\x18\x16 \x01(\tR\finjectionURL\x125\n" +
-	"\ttemplates\x18\x17 \x01(\v2\x17.google.protobuf.StructR\ttemplates\x12*\n" +
-	"\x10defaultTemplates\x18\x18 \x03(\tR\x10defaultTemplates\"1\n" +
-	"\x17RevisionLabelPrecedence\x12\r\n" +
-	"\tnamespace\x10\x00\x12\a\n" +
-	"\x03pod\x10\x01\"\xbd\x02\n" +
-	"\fTracerConfig\x12F\n" +
-	"\adatadog\x18\x01 \x01(\v2,.istio.operator.v1alpha1.TracerDatadogConfigR\adatadog\x12L\n" +
-	"\tlightstep\x18\x02 \x01(\v2..istio.operator.v1alpha1.TracerLightStepConfigR\tlightstep\x12C\n" +
-	"\x06zipkin\x18\x03 \x01(\v2+.istio.operator.v1alpha1.TracerZipkinConfigR\x06zipkin\x12R\n" +
-	"\vstackdriver\x18\x04 \x01(\v20.istio.operator.v1alpha1.TracerStackdriverConfigR\vstackdriver\"/\n" +
-	"\x13TracerDatadogConfig\x12\x18\n" +
-	"\aaddress\x18\x01 \x01(\tR\aaddress\"S\n" +
-	"\x15TracerLightStepConfig\x12\x18\n" +
-	"\aaddress\x18\x01 \x01(\tR\aaddress\x12 \n" +
-	"\vaccessToken\x18\x02 \x01(\tR\vaccessToken\".\n" +
-	"\x12TracerZipkinConfig\x12\x18\n" +
-	"\aaddress\x18\x01 \x01(\tR\aaddress\"\xf5\x01\n" +
-	"\x17TracerStackdriverConfig\x120\n" +
-	"\x05debug\x18\x01 \x01(\v2\x1a.google.protobuf.BoolValueR\x05debug\x124\n" +
-	"\x15maxNumberOfAttributes\x18\x02 \x01(\rR\x15maxNumberOfAttributes\x126\n" +
-	"\x16maxNumberOfAnnotations\x18\x03 \x01(\rR\x16maxNumberOfAnnotations\x12:\n" +
-	"\x18maxNumberOfMessageEvents\x18\x04 \x01(\rR\x18maxNumberOfMessageEvents\"\xa4\x03\n" +
-	"\n" +
-	"BaseConfig\x12J\n" +
-	"\x12enableCRDTemplates\x18\x01 \x01(\v2\x1a.google.protobuf.BoolValueR\x12enableCRDTemplates\x12\"\n" +
-	"\fexcludedCRDs\x18\x06 \x03(\tR\fexcludedCRDs\x12$\n" +
-	"\rvalidationURL\x18\x02 \x01(\tR\rvalidationURL\x12P\n" +
-	"\x15enableIstioConfigCRDs\x18\x03 \x01(\v2\x1a.google.protobuf.BoolValueR\x15enableIstioConfigCRDs\x12D\n" +
-	"\x0fvalidateGateway\x18\x04 \x01(\v2\x1a.google.protobuf.BoolValueR\x0fvalidateGateway\x12.\n" +
-	"\x12validationCABundle\x18\x05 \x01(\tR\x12validationCABundle\x128\n" +
-	"\x17validationFailurePolicy\x18\a \x01(\tR\x17validationFailurePolicy\"\x9e\x02\n" +
-	"\x12IstiodRemoteConfig\x12\"\n" +
-	"\finjectionURL\x18\x01 \x01(\tR\finjectionURL\x12$\n" +
-	"\rinjectionPath\x18\x02 \x01(\tR\rinjectionPath\x12,\n" +
-	"\x11injectionCABundle\x18\x03 \x01(\tR\x11injectionCABundle\x124\n" +
-	"\aenabled\x18\x05 \x01(\v2\x1a.google.protobuf.BoolValueR\aenabled\x12Z\n" +
-	"\x1aenabledLocalInjectorIstiod\x18\x06 \x01(\v2\x1a.google.protobuf.BoolValueR\x1aenabledLocalInjectorIstiod\"\xd7\b\n" +
-	"\x06Values\x124\n" +
-	"\x03cni\x18\x02 \x01(\v2\".istio.operator.v1alpha1.CNIConfigR\x03cni\x12C\n" +
-	"\bgateways\x18\x05 \x01(\v2'.istio.operator.v1alpha1.GatewaysConfigR\bgateways\x12=\n" +
-	"\x06global\x18\x06 \x01(\v2%.istio.operator.v1alpha1.GlobalConfigR\x06global\x12:\n" +
-	"\x05pilot\x18\n" +
-	" \x01(\v2$.istio.operator.v1alpha1.PilotConfigR\x05pilot\x120\n" +
-	"\aztunnel\x18) \x01(\v2\x16.google.protobuf.ValueR\aztunnel\x12F\n" +
-	"\ttelemetry\x18\x17 \x01(\v2(.istio.operator.v1alpha1.TelemetryConfigR\ttelemetry\x12f\n" +
-	"\x16sidecarInjectorWebhook\x18\r \x01(\v2..istio.operator.v1alpha1.SidecarInjectorConfigR\x16sidecarInjectorWebhook\x12H\n" +
-	"\tistio_cni\x18\x13 \x01(\v2'.istio.operator.v1alpha1.CNIUsageConfigB\x02\x18\x01R\bistioCni\x12\x1a\n" +
-	"\brevision\x18\x15 \x01(\tR\brevision\x12\x1c\n" +
-	"\townerName\x18\x16 \x01(\tR\townerName\x126\n" +
-	"\n" +
-	"meshConfig\x18$ \x01(\v2\x16.google.protobuf.ValueR\n" +
-	"meshConfig\x127\n" +
-	"\x04base\x18% \x01(\v2#.istio.operator.v1alpha1.BaseConfigR\x04base\x12S\n" +
-	"\fistiodRemote\x18& \x01(\v2+.istio.operator.v1alpha1.IstiodRemoteConfigB\x02\x18\x01R\fistiodRemote\x12\"\n" +
-	"\frevisionTags\x18' \x03(\tR\frevisionTags\x12(\n" +
-	"\x0fdefaultRevision\x18( \x01(\tR\x0fdefaultRevision\x12\x18\n" +
-	"\aprofile\x18* \x01(\tR\aprofile\x122\n" +
-	"\x14compatibilityVersion\x18+ \x01(\tR\x14compatibilityVersion\x12O\n" +
-	"\fexperimental\x18, \x01(\v2+.istio.operator.v1alpha1.ExperimentalConfigR\fexperimental\x12>\n" +
-	"\x0egatewayClasses\x18- \x01(\v2\x16.google.protobuf.ValueR\x0egatewayClasses\"h\n" +
-	"\x12ExperimentalConfig\x12R\n" +
-	"\x16stableValidationPolicy\x18\x01 \x01(\v2\x1a.google.protobuf.BoolValueR\x16stableValidationPolicy\"\x8c\x01\n" +
-	"\vIntOrString\x12\x12\n" +
-	"\x04type\x18\x01 \x01(\x03R\x04type\x123\n" +
-	"\x06intVal\x18\x02 \x01(\v2\x1b.google.protobuf.Int32ValueR\x06intVal\x124\n" +
-	"\x06strVal\x18\x03 \x01(\v2\x1c.google.protobuf.StringValueR\x06strVal\"\xd6\x02\n" +
-	"\x0eWaypointConfig\x12@\n" +
-	"\tresources\x18\x01 \x01(\v2\".istio.operator.v1alpha1.ResourcesR\tresources\x123\n" +
-	"\baffinity\x18\x02 \x01(\v2\x17.google.protobuf.StructR\baffinity\x12U\n" +
-	"\x19topologySpreadConstraints\x18\x03 \x03(\v2\x17.google.protobuf.StructR\x19topologySpreadConstraints\x12;\n" +
-	"\fnodeSelector\x18\x04 \x01(\v2\x17.google.protobuf.StructR\fnodeSelector\x129\n" +
-	"\vtolerations\x18\x05 \x03(\v2\x17.google.protobuf.StructR\vtolerations\"K\n" +
-	"\x13NetworkPolicyConfig\x124\n" +
-	"\aenabled\x18\x01 \x01(\v2\x1a.google.protobuf.BoolValueR\aenabled*C\n" +
-	"\rResourceScope\x12\r\n" +
-	"\tundefined\x10\x00\x12\a\n" +
-	"\x03all\x10\x01\x12\v\n" +
-	"\acluster\x10\x02\x12\r\n" +
-	"\tnamespace\x10\x03*J\n" +
-	"\x15ingressControllerMode\x12\x0f\n" +
-	"\vUNSPECIFIED\x10\x00\x12\v\n" +
-	"\aDEFAULT\x10\x01\x12\n" +
-	"\n" +
-	"\x06STRICT\x10\x02\x12\a\n" +
-	"\x03OFF\x10\x03*`\n" +
-	"\x06tracer\x12\n" +
-	"\n" +
-	"\x06zipkin\x10\x00\x12\r\n" +
-	"\tlightstep\x10\x01\x12\v\n" +
-	"\adatadog\x10\x02\x12\x0f\n" +
-	"\vstackdriver\x10\x03\x12\x13\n" +
-	"\x0fopenCensusAgent\x10\x04\x12\b\n" +
-				"\x04none\x10\x05B\"Z istio.io/istio/operator/pkg/apisb\x06proto3" // CNIGlobalConfig is a subset of the Global Configuration used in the Istio CNI chart.
+// CNIGlobalConfig is a subset of the Global Configuration used in the Istio CNI chart.
 type CNIGlobalConfig struct { // Default k8s resources settings for all Istio control plane components.
 	//
 	// See https://kubernetes.io/docs/concepts/configuration/manage-compute-resources-container/#resource-requests-and-limits-of-pod-and-container
@@ -1783,24 +1230,24 @@ const (
 	// https://opentelemetry.io/docs/specs/semconv/non-normative/k8s-attributes/#service-attributes
 	//
 	// The fallback chain for `service.name` is:
-	//   1. `resource.opentelemetry.io/service.name` annotation on the pod
-	//   2. `app.kubernetes.io/name` label
-	//   3. Name of the owning Kubernetes resource (Deployment, StatefulSet, etc.)
-	//   4. Pod name
-	//   5. Container name (if single container in the pod)
-	//   6. `unknown_service`
+	//  1. `resource.opentelemetry.io/service.name` annotation on the pod
+	//  2. `app.kubernetes.io/name` label
+	//  3. Name of the owning Kubernetes resource (Deployment, StatefulSet, etc.)
+	//  4. Pod name
+	//  5. Container name (if single container in the pod)
+	//  6. `unknown_service`
 	//
 	// The fallback chain for `service.namespace` is:
-	//   1. `resource.opentelemetry.io/service.namespace` annotation on the pod
-	//   2. Kubernetes namespace name
+	//  1. `resource.opentelemetry.io/service.namespace` annotation on the pod
+	//  2. Kubernetes namespace name
 	//
 	// The fallback chain for `service.version` is:
-	//   1. `resource.opentelemetry.io/service.version` annotation on the pod
-	//   2. `app.kubernetes.io/version` label
+	//  1. `resource.opentelemetry.io/service.version` annotation on the pod
+	//  2. `app.kubernetes.io/version` label
 	//
 	// The fallback chain for `service.instance.id` is:
-	//   1. `resource.opentelemetry.io/service.instance.id` annotation on the pod
-	//   2. Pod UID
+	//  1. `resource.opentelemetry.io/service.instance.id` annotation on the pod
+	//  2. Pod UID
 	MeshConfigExtensionProviderServiceAttributeEnrichmentOtelSemanticConventions MeshConfigExtensionProviderServiceAttributeEnrichment = "OTEL_SEMANTIC_CONVENTIONS"
 )
 
@@ -2210,14 +1657,15 @@ type MeshConfig struct {
 	// ```yaml
 	// discoverySelectors:
 	//   - matchLabels:
-	//       env: prod
-	//       region: us-east1
+	//     env: prod
+	//     region: us-east1
 	//   - matchExpressions:
-	//     - key: app
-	//       operator: In
-	//       values:
-	//         - cassandra
-	//         - spark
+	//   - key: app
+	//     operator: In
+	//     values:
+	//   - cassandra
+	//   - spark
+	//
 	// ```
 	// Refer to the [Kubernetes selector docs](https://kubernetes.io/docs/concepts/overview/working-with-objects/labels/#label-selectors)
 	// for additional detail on selector semantics.
@@ -2232,51 +1680,33 @@ type MeshConfig struct {
 	PathNormalization *MeshConfigProxyPathNormalization `json:"pathNormalization,omitempty"`
 	// Configure the default HTTP retry policy.
 	// The default number of retry attempts is set at 2 for these errors:
-	//   "connect-failure,refused-stream,unavailable,cancelled,retriable-status-codes".
+	//
+	//	"connect-failure,refused-stream,unavailable,cancelled,retriable-status-codes".
+	//
 	// Setting the number of attempts to 0 disables retry policy globally.
 	// This setting can be overridden on a per-host basis using the Virtual Service
 	// API.
 	// All settings in the retry policy except `perTryTimeout` can currently be
 	// configured globally via this field.
 	DefaultHttpRetryPolicy *HTTPRetry `json:"defaultHttpRetryPolicy,omitempty"`
-	// Configure the default retry policy for inbound routes on sidecars.
-	//
-	// By default, a sidecar retries requests that were reset before they reached the
-	// application, using Envoy's `reset-before-request` condition with 2 attempts.
-	// Because such a request never reached the application, retrying it is safe even
-	// for non-idempotent methods. This shields clients from races where the
-	// application closes an idle connection while a request is in flight.
-	//
-	// Setting the number of attempts to 0 disables the inbound retry policy
-	// mesh-wide, for example `defaultInboundHttpRetryPolicy: {}`.
-	//
-	// Only `attempts`, `retryOn` and `backoff` apply here. `perTryTimeout`,
-	// `retryRemoteLocalities` and `retryIgnorePreviousHosts` are ignored, since an
-	// inbound route always targets the single local application cluster.
-	//
-	// The inbound retry policy is never applied to ports declared as gRPC, where
-	// `reset-before-request` does not work well for streaming services.
-	//
-	// Note this is distinct from `defaultHttpRetryPolicy`, which applies to outbound
-	// traffic to other services. Configuring one does not affect the other.
-	DefaultInboundHttpRetryPolicy *HTTPRetry `json:"defaultInboundHttpRetryPolicy,omitempty"`
 	// The below configuration parameters can be used to specify TLSConfig for mesh traffic.
 	// For example, a user could enable min TLS version for ISTIO_MUTUAL traffic and specify a curve for non ISTIO_MUTUAL traffic like below:
 	// ```yaml
 	// meshConfig:
-	//   meshMTLS:
-	//     minProtocolVersion: TLSV1_3
-	//   tlsDefaults:
-	//     Note: applicable only for non ISTIO_MUTUAL scenarios
-	//     ecdhCurves:
-	//       - P-256
-	//       - P-512
+	//
+	//	meshMTLS:
+	//	  minProtocolVersion: TLSV1_3
+	//	tlsDefaults:
+	//	  Note: applicable only for non ISTIO_MUTUAL scenarios
+	//	  ecdhCurves:
+	//	    - P-256
+	//	    - P-512
+	//
 	// ```
 	// Configuration of mTLS for traffic between workloads with ISTIO_MUTUAL TLS traffic.
 	//
 	// Note: Mesh mTLS does not respect ECDH curves.
 	MeshMTLS *MeshConfigTLSConfig `json:"meshMTLS,omitempty"`
-	//
 	// Configuration of TLS for all traffic except for ISTIO_MUTUAL mode.
 	// For ISTIO_MUTUAL TLS settings, use meshMTLS configuration.
 	TlsDefaults *MeshConfigTLSConfig `json:"tlsDefaults,omitempty"`
@@ -2450,7 +1880,7 @@ type MeshConfigServiceSettings struct {
 //
 // ```yaml
 // serviceScopeConfigs:
-//   - namespaceSelector:
+//   - namespacesSelector:
 //     matchExpressions:
 //   - key: istio.io/global
 //     operator: In
@@ -2583,12 +2013,10 @@ type MeshConfigTLSConfig struct {
 	// In the current Istio implementation, the maximum TLS protocol version
 	// is TLS 1.3.
 	MinProtocolVersion MeshConfigTLSConfigTLSProtocol `json:"minProtocolVersion,omitempty"`
-	//
 	// Optional: If specified, the TLS connection will only support the specified ECDH curves for the DH key exchange.
 	// If not specified, the default curves enforced by Envoy will be used. For details about the default curves, refer to
 	// [Ecdh Curves](https://www.envoyproxy.io/docs/envoy/latest/api-v3/extensions/transport_sockets/tls/v3/common.proto).
 	EcdhCurves []string `json:"ecdhCurves,omitempty"`
-	//
 	// Optional: If specified, the TLS connection will only support the specified cipher list when negotiating TLS 1.0-1.2.
 	// If not specified, the following cipher suites will be used:
 	// ```
@@ -3058,16 +2486,17 @@ type MeshConfigExtensionProviderOpenTelemetryTracingProvider struct {
 	//
 	// 1. Add/change the OpenTelemetry extension provider in `MeshConfig`
 	// ```yaml
-	// - name: otel-tracing
-	//   opentelemetry:
+	//   - name: otel-tracing
+	//     opentelemetry:
 	//     port: 443
 	//     service: my.olly-backend.com
 	//     http:
-	//       path: "/api/otlp/traces"
-	//       timeout: 10s
-	//       headers:
-	//       - name: "my-custom-header"
-	//         value: "some value"
+	//     path: "/api/otlp/traces"
+	//     timeout: 10s
+	//     headers:
+	//   - name: "my-custom-header"
+	//     value: "some value"
+	//
 	// ```
 	//
 	// 2. Deploy a `ServiceEntry` for the observability back-end
@@ -3075,29 +2504,37 @@ type MeshConfigExtensionProviderOpenTelemetryTracingProvider struct {
 	// apiVersion: networking.istio.io/v1alpha3
 	// kind: ServiceEntry
 	// metadata:
-	//   name: my-olly-backend
+	//
+	//	name: my-olly-backend
+	//
 	// spec:
-	//   hosts:
-	//   - my.olly-backend.com
-	//   ports:
-	//   - number: 443
-	//     name: https-port
-	//     protocol: HTTPS
-	//   resolution: DNS
-	//   location: MESH_EXTERNAL
+	//
+	//	hosts:
+	//	- my.olly-backend.com
+	//	ports:
+	//	- number: 443
+	//	  name: https-port
+	//	  protocol: HTTPS
+	//	resolution: DNS
+	//	location: MESH_EXTERNAL
+	//
 	// ---
 	// apiVersion: networking.istio.io/v1alpha3
 	// kind: DestinationRule
 	// metadata:
-	//   name: my-olly-backend
+	//
+	//	name: my-olly-backend
+	//
 	// spec:
-	//   host: my.olly-backend.com
-	//   trafficPolicy:
-	//     portLevelSettings:
-	//     - port:
-	//         number: 443
-	//       tls:
-	//         mode: SIMPLE
+	//
+	//	host: my.olly-backend.com
+	//	trafficPolicy:
+	//	  portLevelSettings:
+	//	  - port:
+	//	      number: 443
+	//	    tls:
+	//	      mode: SIMPLE
+	//
 	// ```
 	Http *MeshConfigExtensionProviderHttpService `json:"http,omitempty"`
 	// Optional. Specifies the configuration for exporting OTLP traces via GRPC.
@@ -3108,15 +2545,16 @@ type MeshConfigExtensionProviderOpenTelemetryTracingProvider struct {
 	//
 	// 1. Add/change the OpenTelemetry extension provider in `MeshConfig`
 	// ```yaml
-	// - name: opentelemetry
-	//   opentelemetry:
+	//   - name: opentelemetry
+	//     opentelemetry:
 	//     port: 8090
 	//     service: tracing.example.com
 	//     grpc:
-	//       timeout: 10s
-	//       initialMetadata:
-	//       - name: "Authentication"
-	//         value: "token-xxxxx"
+	//     timeout: 10s
+	//     initialMetadata:
+	//   - name: "Authentication"
+	//     value: "token-xxxxx"
+	//
 	// ```
 	//
 	// 2. Deploy a `ServiceEntry` for the observability back-end
@@ -3124,16 +2562,20 @@ type MeshConfigExtensionProviderOpenTelemetryTracingProvider struct {
 	// apiVersion: networking.istio.io/v1alpha3
 	// kind: ServiceEntry
 	// metadata:
-	//   name: tracing-grpc
+	//
+	//	name: tracing-grpc
+	//
 	// spec:
-	//   hosts:
-	//   - tracing.example.com
-	//   ports:
-	//   - number: 8090
-	//     name: grpc-port
-	//     protocol: GRPC
-	//   resolution: DNS
-	//   location: MESH_EXTERNAL
+	//
+	//	hosts:
+	//	- tracing.example.com
+	//	ports:
+	//	- number: 8090
+	//	  name: grpc-port
+	//	  protocol: GRPC
+	//	resolution: DNS
+	//	location: MESH_EXTERNAL
+	//
 	// ```
 	Grpc *MeshConfigExtensionProviderGrpcService `json:"grpc,omitempty"`
 	// Optional. Specifies [Resource Detectors](https://opentelemetry.io/docs/specs/otel/resource/sdk/)
@@ -3144,12 +2586,13 @@ type MeshConfigExtensionProviderOpenTelemetryTracingProvider struct {
 	// read the attributes from the environment variable `OTEL_RESOURCE_ATTRIBUTES`:
 	//
 	// ```yaml
-	// - name: otel-tracing
-	//   opentelemetry:
+	//   - name: otel-tracing
+	//     opentelemetry:
 	//     port: 443
 	//     service: my.olly-backend.com
 	//     resourceDetectors:
-	//       environment: {}
+	//     environment: {}
+	//
 	// ```
 	ResourceDetectors *MeshConfigExtensionProviderResourceDetectors `json:"resourceDetectors,omitempty"`
 	// Optional. Controls how service resource attributes are enriched in
@@ -3165,11 +2608,12 @@ type MeshConfigExtensionProviderOpenTelemetryTracingProvider struct {
 	// Example:
 	// ```yaml
 	// extensionProviders:
-	// - name: otel-tracing
-	//   opentelemetry:
+	//   - name: otel-tracing
+	//     opentelemetry:
 	//     port: 443
 	//     service: my.olly-backend.com
 	//     serviceAttributeEnrichment: OTEL_SEMANTIC_CONVENTIONS
+	//
 	// ```
 	ServiceAttributeEnrichment MeshConfigExtensionProviderServiceAttributeEnrichment `json:"serviceAttributeEnrichment,omitempty"`
 
@@ -3178,21 +2622,21 @@ type MeshConfigExtensionProviderOpenTelemetryTracingProvider struct {
 	// Example configuration:
 	//
 	// ```yaml
-	// - name: otel-tracing
-	//   opentelemetry:
+	//   - name: otel-tracing
+	//     opentelemetry:
 	//     port: 443
 	//     service: "{your-environment-id}.live.dynatrace.com"
 	//     http:
-	//       path: "/api/v2/otlp/v1/traces"
-	//       timeout: 10s
-	//       headers:
-	//         - name: "Authorization"
-	//           value: "Api-Token dt0c01."
+	//     path: "/api/v2/otlp/v1/traces"
+	//     timeout: 10s
+	//     headers:
+	//   - name: "Authorization"
+	//     value: "Api-Token dt0c01."
 	//     resourceDetectors:
-	//       dynatrace: {}
+	//     dynatrace: {}
 	//     dynatraceSampler:
-	//       tenant: "{your-environment-id}"
-	//       clusterId: 1234
+	//     tenant: "{your-environment-id}"
+	//     clusterId: 1234
 	DynatraceSampler *MeshConfigExtensionProviderOpenTelemetryTracingProviderDynatraceSampler `json:"dynatraceSampler,omitempty"`
 }
 
@@ -3267,9 +2711,10 @@ type MeshConfigExtensionProviderStackdriverProviderLogging struct {
 	// supplied values.
 	//
 	// Example:
-	//   labels:
-	//     path: request.url_path
-	//     foo: request.headers['x-foo']
+	//
+	//	labels:
+	//	  path: request.url_path
+	//	  foo: request.headers['x-foo']
 	Labels map[string]string `json:"labels,omitempty"`
 }
 
@@ -3294,8 +2739,10 @@ type MeshConfigExtensionProviderEnvoyFileAccessLogProviderLogFormat struct {
 	// Example:
 	// ```
 	// labels:
-	//   status: "%RESPONSE_CODE%"
-	//   message: "%LOCAL_REPLY_BODY%"
+	//
+	//	status: "%RESPONSE_CODE%"
+	//	message: "%LOCAL_REPLY_BODY%"
+	//
 	// ```
 	Labels map[string]string `json:"labels,omitempty"`
 }
@@ -3318,8 +2765,10 @@ type MeshConfigExtensionProviderEnvoyOpenTelemetryLogProviderLogFormat struct {
 	// Example:
 	// ```
 	// labels:
-	//   status: "%RESPONSE_CODE%"
-	//   message: "%LOCAL_REPLY_BODY%"
+	//
+	//	status: "%RESPONSE_CODE%"
+	//	message: "%LOCAL_REPLY_BODY%"
+	//
 	// ```
 	Labels map[string]string `json:"labels,omitempty"`
 }
@@ -3400,368 +2849,7 @@ type ServiceEntryVisibilityMatchRule struct {
 	NamespaceSelector *metav1.LabelSelector `json:"namespaceSelector,omitempty"`
 }
 
-const fileMeshV1alpha1ConfigProtoRawDesc = "" +
-	"\n" +
-	"\x1amesh/v1alpha1/config.proto\x12\x13istio.mesh.v1alpha1\x1a\x1egoogle/protobuf/duration.proto\x1a\x1cgoogle/protobuf/struct.proto\x1a\x1egoogle/protobuf/wrappers.proto\x1a\x19mesh/v1alpha1/proxy.proto\x1a*networking/v1alpha3/destination_rule.proto\x1a)networking/v1alpha3/virtual_service.proto\"\xbfx\n" +
-	"\n" +
-	"MeshConfig\x12*\n" +
-	"\x11proxy_listen_port\x18\x04 \x01(\x05R\x0fproxyListenPort\x129\n" +
-	"\x19proxy_inbound_listen_port\x18A \x01(\x05R\x16proxyInboundListenPort\x12&\n" +
-	"\x0fproxy_http_port\x18\x05 \x01(\x05R\rproxyHttpPort\x12B\n" +
-	"\x0fconnect_timeout\x18\x06 \x01(\v2\x19.google.protobuf.DurationR\x0econnectTimeout\x12G\n" +
-	"\x12hbone_idle_timeout\x18F \x01(\v2\x19.google.protobuf.DurationR\x10hboneIdleTimeout\x12W\n" +
-	"\x1aprotocol_detection_timeout\x18* \x01(\v2\x19.google.protobuf.DurationR\x18protocolDetectionTimeout\x12o\n" +
-	"\rtcp_keepalive\x18\x1c \x01(\v2J.istio.networking.v1alpha3.ConnectionPoolSettings.TCPSettings.TcpKeepaliveR\ftcpKeepalive\x12#\n" +
-	"\ringress_class\x18\a \x01(\tR\fingressClass\x12'\n" +
-	"\x0fingress_service\x18\b \x01(\tR\x0eingressService\x12m\n" +
-	"\x17ingress_controller_mode\x18\t \x01(\x0e25.istio.mesh.v1alpha1.MeshConfig.IngressControllerModeR\x15ingressControllerMode\x12)\n" +
-	"\x10ingress_selector\x184 \x01(\tR\x0fingressSelector\x12%\n" +
-	"\x0eenable_tracing\x18\f \x01(\bR\renableTracing\x12&\n" +
-	"\x0faccess_log_file\x18\r \x01(\tR\raccessLogFile\x12*\n" +
-	"\x11access_log_format\x18\x18 \x01(\tR\x0faccessLogFormat\x12a\n" +
-	"\x13access_log_encoding\x18\x1b \x01(\x0e21.istio.mesh.v1alpha1.MeshConfig.AccessLogEncodingR\x11accessLogEncoding\x12D\n" +
-	"\x1fenable_envoy_access_log_service\x18( \x01(\bR\x1benableEnvoyAccessLogService\x12;\n" +
-	"\x1adisable_envoy_listener_log\x188 \x01(\bR\x17disableEnvoyListenerLog\x12G\n" +
-	"\x0edefault_config\x18\x0e \x01(\v2 .istio.mesh.v1alpha1.ProxyConfigR\rdefaultConfig\x12m\n" +
-	"\x17outbound_traffic_policy\x18\x11 \x01(\v25.istio.mesh.v1alpha1.MeshConfig.OutboundTrafficPolicyR\x15outboundTrafficPolicy\x12j\n" +
-	"\x16inbound_traffic_policy\x18B \x01(\v24.istio.mesh.v1alpha1.MeshConfig.InboundTrafficPolicyR\x14inboundTrafficPolicy\x12H\n" +
-	"\x0econfig_sources\x18\x16 \x03(\v2!.istio.mesh.v1alpha1.ConfigSourceR\rconfigSources\x12D\n" +
-	"\x10enable_auto_mtls\x18+ \x01(\v2\x1a.google.protobuf.BoolValueR\x0eenableAutoMtls\x12!\n" +
-	"\ftrust_domain\x18\x1a \x01(\tR\vtrustDomain\x120\n" +
-	"\x14trust_domain_aliases\x18. \x03(\tR\x12trustDomainAliases\x12X\n" +
-	"\x0fca_certificates\x18: \x03(\v2/.istio.mesh.v1alpha1.MeshConfig.CertificateDataR\x0ecaCertificates\x129\n" +
-	"\x19default_service_export_to\x18\x1f \x03(\tR\x16defaultServiceExportTo\x12H\n" +
-	"!default_virtual_service_export_to\x18  \x03(\tR\x1ddefaultVirtualServiceExportTo\x12J\n" +
-	"\"default_destination_rule_export_to\x18! \x03(\tR\x1edefaultDestinationRuleExportTo\x12%\n" +
-	"\x0eroot_namespace\x18\" \x01(\tR\rrootNamespace\x12f\n" +
-	"\x13locality_lb_setting\x18# \x01(\v26.istio.networking.v1alpha3.LocalityLoadBalancerSettingR\x11localityLbSetting\x12j\n" +
-	"\x15zone_aware_lb_setting\x18I \x01(\v27.istio.networking.v1alpha3.ZoneAwareLoadBalancerSettingR\x12zoneAwareLbSetting\x12C\n" +
-	"\x10dns_refresh_rate\x18$ \x01(\v2\x19.google.protobuf.DurationR\x0ednsRefreshRate\x12[\n" +
-	"\x11h2_upgrade_policy\x18) \x01(\x0e2/.istio.mesh.v1alpha1.MeshConfig.H2UpgradePolicyR\x0fh2UpgradePolicy\x129\n" +
-	"\x19inbound_cluster_stat_name\x18, \x01(\tR\x16inboundClusterStatName\x12;\n" +
-	"\x1aoutbound_cluster_stat_name\x18- \x01(\tR\x17outboundClusterStatName\x12H\n" +
-	"\fcertificates\x18/ \x03(\v2 .istio.mesh.v1alpha1.CertificateB\x02\x18\x01R\fcertificates\x12Z\n" +
-	"\x10service_settings\x182 \x03(\v2/.istio.mesh.v1alpha1.MeshConfig.ServiceSettingsR\x0fserviceSettings\x12g\n" +
-	"\x15service_scope_configs\x18C \x03(\v23.istio.mesh.v1alpha1.MeshConfig.ServiceScopeConfigsR\x13serviceScopeConfigs\x12R\n" +
-	"\x17enable_prometheus_merge\x183 \x01(\v2\x1a.google.protobuf.BoolValueR\x15enablePrometheusMerge\x12_\n" +
-	"\x1cverify_certificate_at_client\x186 \x01(\v2\x1a.google.protobuf.BoolValueB\x02\x18\x01R\x19verifyCertificateAtClient\x122\n" +
-	"\x02ca\x187 \x01(\v2\".istio.mesh.v1alpha1.MeshConfig.CAR\x02ca\x12b\n" +
-	"\x13extension_providers\x189 \x03(\v21.istio.mesh.v1alpha1.MeshConfig.ExtensionProviderR\x12extensionProviders\x12]\n" +
-	"\x11default_providers\x18< \x01(\v20.istio.mesh.v1alpha1.MeshConfig.DefaultProvidersR\x10defaultProviders\x12S\n" +
-	"\x13discovery_selectors\x18; \x03(\v2\".istio.mesh.v1alpha1.LabelSelectorR\x12discoverySelectors\x12e\n" +
-	"\x12path_normalization\x18= \x01(\v26.istio.mesh.v1alpha1.MeshConfig.ProxyPathNormalizationR\x11pathNormalization\x12_\n" +
-	"\x19default_http_retry_policy\x18> \x01(\v2$.istio.networking.v1alpha3.HTTPRetryR\x16defaultHttpRetryPolicy\x12n\n" +
-	"!default_inbound_http_retry_policy\x18J \x01(\v2$.istio.networking.v1alpha3.HTTPRetryR\x1ddefaultInboundHttpRetryPolicy\x12F\n" +
-	"\tmesh_mTLS\x18? \x01(\v2).istio.mesh.v1alpha1.MeshConfig.TLSConfigR\bmeshMTLS\x12L\n" +
-	"\ftls_defaults\x18@ \x01(\v2).istio.mesh.v1alpha1.MeshConfig.TLSConfigR\vtlsDefaults\x12j\n" +
-	"\x16default_traffic_policy\x18G \x01(\v24.istio.mesh.v1alpha1.MeshConfig.DefaultTrafficPolicyR\x14defaultTrafficPolicy\x12e\n" +
-	"\x18service_entry_visibility\x18H \x01(\v2+.istio.mesh.v1alpha1.ServiceEntryVisibilityR\x16serviceEntryVisibility\x1a\x88\x02\n" +
-	"\x15OutboundTrafficPolicy\x12N\n" +
-	"\x04mode\x18\x01 \x01(\x0e2:.istio.mesh.v1alpha1.MeshConfig.OutboundTrafficPolicy.ModeR\x04mode\x12>\n" +
-	"\x03tls\x18\x02 \x01(\v2,.istio.networking.v1alpha3.ClientTLSSettingsR\x03tls\"_\n" +
-	"\x04Mode\x12\x11\n" +
-	"\rREGISTRY_ONLY\x10\x00\x12\r\n" +
-	"\tALLOW_ANY\x10\x01\x12\x19\n" +
-	"\x15ALLOW_ANY_DYNAMIC_DNS\x10\x03\"\x04\b\x02\x10\x02*\x14VIRTUAL_SERVICE_ONLY\x1a\x8d\x01\n" +
-	"\x14InboundTrafficPolicy\x12M\n" +
-	"\x04mode\x18\x01 \x01(\x0e29.istio.mesh.v1alpha1.MeshConfig.InboundTrafficPolicy.ModeR\x04mode\"&\n" +
-	"\x04Mode\x12\x0f\n" +
-	"\vPASSTHROUGH\x10\x00\x12\r\n" +
-	"\tLOCALHOST\x10\x01\x1a\xaf\x01\n" +
-	"\x0fCertificateData\x12\x12\n" +
-	"\x03pem\x18\x01 \x01(\tH\x00R\x03pem\x12,\n" +
-	"\x11spiffe_bundle_url\x18\x02 \x01(\tH\x00R\x0fspiffeBundleUrl\x12!\n" +
-	"\fcert_signers\x18\x03 \x03(\tR\vcertSigners\x12#\n" +
-	"\rtrust_domains\x18\x04 \x03(\tR\ftrustDomainsB\x12\n" +
-	"\x10certificate_data\x1a\xae\x01\n" +
-	"\x0fServiceSettings\x12T\n" +
-	"\bsettings\x18\x01 \x01(\v28.istio.mesh.v1alpha1.MeshConfig.ServiceSettings.SettingsR\bsettings\x12\x14\n" +
-	"\x05hosts\x18\x02 \x03(\tR\x05hosts\x1a/\n" +
-	"\bSettings\x12#\n" +
-	"\rcluster_local\x18\x01 \x01(\bR\fclusterLocal\x1a\xaa\x02\n" +
-	"\x13ServiceScopeConfigs\x12Q\n" +
-	"\x12namespace_selector\x18\x01 \x01(\v2\".istio.mesh.v1alpha1.LabelSelectorR\x11namespaceSelector\x12O\n" +
-	"\x11services_selector\x18\x02 \x01(\v2\".istio.mesh.v1alpha1.LabelSelectorR\x10servicesSelector\x12O\n" +
-	"\x05scope\x18\x03 \x01(\x0e29.istio.mesh.v1alpha1.MeshConfig.ServiceScopeConfigs.ScopeR\x05scope\"\x1e\n" +
-	"\x05Scope\x12\t\n" +
-	"\x05LOCAL\x10\x00\x12\n" +
-	"\n" +
-	"\x06GLOBAL\x10\x01\x1a\xd4\x01\n" +
-	"\x02CA\x12\x18\n" +
-	"\aaddress\x18\x01 \x01(\tR\aaddress\x12O\n" +
-	"\ftls_settings\x18\x02 \x01(\v2,.istio.networking.v1alpha3.ClientTLSSettingsR\vtlsSettings\x12B\n" +
-	"\x0frequest_timeout\x18\x03 \x01(\v2\x19.google.protobuf.DurationR\x0erequestTimeout\x12\x1f\n" +
-	"\vistiod_side\x18\x04 \x01(\bR\n" +
-	"istiodSide\x1a\xb2C\n" +
-	"\x11ExtensionProvider\x12\x12\n" +
-	"\x04name\x18\x01 \x01(\tR\x04name\x12\x8b\x01\n" +
-	"\x14envoy_ext_authz_http\x18\x02 \x01(\v2X.istio.mesh.v1alpha1.MeshConfig.ExtensionProvider.EnvoyExternalAuthorizationHttpProviderH\x00R\x11envoyExtAuthzHttp\x12\x8b\x01\n" +
-	"\x14envoy_ext_authz_grpc\x18\x03 \x01(\v2X.istio.mesh.v1alpha1.MeshConfig.ExtensionProvider.EnvoyExternalAuthorizationGrpcProviderH\x00R\x11envoyExtAuthzGrpc\x12a\n" +
-	"\x06zipkin\x18\x04 \x01(\v2G.istio.mesh.v1alpha1.MeshConfig.ExtensionProvider.ZipkinTracingProviderH\x00R\x06zipkin\x12n\n" +
-	"\tlightstep\x18\x05 \x01(\v2J.istio.mesh.v1alpha1.MeshConfig.ExtensionProvider.LightstepTracingProviderB\x02\x18\x01H\x00R\tlightstep\x12d\n" +
-	"\adatadog\x18\x06 \x01(\v2H.istio.mesh.v1alpha1.MeshConfig.ExtensionProvider.DatadogTracingProviderH\x00R\adatadog\x12i\n" +
-	"\vstackdriver\x18\a \x01(\v2E.istio.mesh.v1alpha1.MeshConfig.ExtensionProvider.StackdriverProviderH\x00R\vstackdriver\x12v\n" +
-	"\n" +
-	"opencensus\x18\b \x01(\v2P.istio.mesh.v1alpha1.MeshConfig.ExtensionProvider.OpenCensusAgentTracingProviderB\x02\x18\x01H\x00R\n" +
-	"opencensus\x12m\n" +
-	"\n" +
-	"skywalking\x18\t \x01(\v2K.istio.mesh.v1alpha1.MeshConfig.ExtensionProvider.SkyWalkingTracingProviderH\x00R\n" +
-	"skywalking\x12v\n" +
-	"\ropentelemetry\x18\x0f \x01(\v2N.istio.mesh.v1alpha1.MeshConfig.ExtensionProvider.OpenTelemetryTracingProviderH\x00R\ropentelemetry\x12m\n" +
-	"\n" +
-	"prometheus\x18\n" +
-	" \x01(\v2K.istio.mesh.v1alpha1.MeshConfig.ExtensionProvider.PrometheusMetricsProviderH\x00R\n" +
-	"prometheus\x12\x81\x01\n" +
-	"\x15envoy_file_access_log\x18\v \x01(\v2L.istio.mesh.v1alpha1.MeshConfig.ExtensionProvider.EnvoyFileAccessLogProviderH\x00R\x12envoyFileAccessLog\x12t\n" +
-	"\x0eenvoy_http_als\x18\f \x01(\v2L.istio.mesh.v1alpha1.MeshConfig.ExtensionProvider.EnvoyHttpGrpcV3LogProviderH\x00R\fenvoyHttpAls\x12q\n" +
-	"\renvoy_tcp_als\x18\r \x01(\v2K.istio.mesh.v1alpha1.MeshConfig.ExtensionProvider.EnvoyTcpGrpcV3LogProviderH\x00R\venvoyTcpAls\x12w\n" +
-	"\x0eenvoy_otel_als\x18\x0e \x01(\v2O.istio.mesh.v1alpha1.MeshConfig.ExtensionProvider.EnvoyOpenTelemetryLogProviderH\x00R\fenvoyOtelAls\x12Q\n" +
-	"\x03sds\x18\x10 \x01(\v2=.istio.mesh.v1alpha1.MeshConfig.ExtensionProvider.SDSProviderH\x00R\x03sds\x1a\xab\x01\n" +
-	"%EnvoyExternalAuthorizationRequestBody\x12*\n" +
-	"\x11max_request_bytes\x18\x01 \x01(\rR\x0fmaxRequestBytes\x122\n" +
-	"\x15allow_partial_message\x18\x02 \x01(\bR\x13allowPartialMessage\x12\"\n" +
-	"\rpack_as_bytes\x18\x03 \x01(\bR\vpackAsBytes\x1a\xa6\b\n" +
-	"&EnvoyExternalAuthorizationHttpProvider\x12\x18\n" +
-	"\aservice\x18\x01 \x01(\tR\aservice\x12\x12\n" +
-	"\x04port\x18\x02 \x01(\rR\x04port\x123\n" +
-	"\atimeout\x18\t \x01(\v2\x19.google.protobuf.DurationR\atimeout\x12\x1f\n" +
-	"\vpath_prefix\x18\x03 \x01(\tR\n" +
-	"pathPrefix\x12\x1b\n" +
-	"\tfail_open\x18\x04 \x01(\bR\bfailOpen\x12*\n" +
-	"\x11clear_route_cache\x18\x0e \x01(\bR\x0fclearRouteCache\x12&\n" +
-	"\x0fstatus_on_error\x18\x05 \x01(\tR\rstatusOnError\x12;\n" +
-	"\x18include_headers_in_check\x18\x06 \x03(\tB\x02\x18\x01R\x15includeHeadersInCheck\x12F\n" +
-	" include_request_headers_in_check\x18\n" +
-	" \x03(\tR\x1cincludeRequestHeadersInCheck\x12\xcb\x01\n" +
-	"#include_additional_headers_in_check\x18\v \x03(\v2}.istio.mesh.v1alpha1.MeshConfig.ExtensionProvider.EnvoyExternalAuthorizationHttpProvider.IncludeAdditionalHeadersInCheckEntryR\x1fincludeAdditionalHeadersInCheck\x12\x99\x01\n" +
-	"\x1dinclude_request_body_in_check\x18\f \x01(\v2W.istio.mesh.v1alpha1.MeshConfig.ExtensionProvider.EnvoyExternalAuthorizationRequestBodyR\x19includeRequestBodyInCheck\x12>\n" +
-	"\x1cheaders_to_upstream_on_allow\x18\a \x03(\tR\x18headersToUpstreamOnAllow\x12@\n" +
-	"\x1dheaders_to_downstream_on_deny\x18\b \x03(\tR\x19headersToDownstreamOnDeny\x12B\n" +
-	"\x1eheaders_to_downstream_on_allow\x18\r \x03(\tR\x1aheadersToDownstreamOnAllow\x1aR\n" +
-	"$IncludeAdditionalHeadersInCheckEntry\x12\x10\n" +
-	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
-	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\x1a\x98\x03\n" +
-	"&EnvoyExternalAuthorizationGrpcProvider\x12\x18\n" +
-	"\aservice\x18\x01 \x01(\tR\aservice\x12\x12\n" +
-	"\x04port\x18\x02 \x01(\rR\x04port\x123\n" +
-	"\atimeout\x18\x05 \x01(\v2\x19.google.protobuf.DurationR\atimeout\x12\x1b\n" +
-	"\tfail_open\x18\x03 \x01(\bR\bfailOpen\x12*\n" +
-	"\x11clear_route_cache\x18\a \x01(\bR\x0fclearRouteCache\x12&\n" +
-	"\x0fstatus_on_error\x18\x04 \x01(\tR\rstatusOnError\x12\x99\x01\n" +
-	"\x1dinclude_request_body_in_check\x18\x06 \x01(\v2W.istio.mesh.v1alpha1.MeshConfig.ExtensionProvider.EnvoyExternalAuthorizationRequestBodyR\x19includeRequestBodyInCheck\x1a\x91\x04\n" +
-	"\x15ZipkinTracingProvider\x12\x18\n" +
-	"\aservice\x18\x01 \x01(\tR\aservice\x12\x12\n" +
-	"\x04port\x18\x02 \x01(\rR\x04port\x12$\n" +
-	"\x0emax_tag_length\x18\x03 \x01(\rR\fmaxTagLength\x121\n" +
-	"\x15enable_64bit_trace_id\x18\x04 \x01(\bR\x12enable64bitTraceId\x12\x12\n" +
-	"\x04path\x18\x05 \x01(\tR\x04path\x12\x8c\x01\n" +
-	"\x14trace_context_option\x18\x06 \x01(\x0e2Z.istio.mesh.v1alpha1.MeshConfig.ExtensionProvider.ZipkinTracingProvider.TraceContextOptionR\x12traceContextOption\x123\n" +
-	"\atimeout\x18\a \x01(\v2\x19.google.protobuf.DurationR\atimeout\x12V\n" +
-	"\aheaders\x18\b \x03(\v2<.istio.mesh.v1alpha1.MeshConfig.ExtensionProvider.HttpHeaderR\aheaders\"A\n" +
-	"\x12TraceContextOption\x12\n" +
-	"\n" +
-	"\x06USE_B3\x10\x00\x12\x1f\n" +
-	"\x1bUSE_B3_WITH_W3C_PROPAGATION\x10\x01\x1a\x91\x01\n" +
-	"\x18LightstepTracingProvider\x12\x18\n" +
-	"\aservice\x18\x01 \x01(\tR\aservice\x12\x12\n" +
-	"\x04port\x18\x02 \x01(\rR\x04port\x12!\n" +
-	"\faccess_token\x18\x03 \x01(\tR\vaccessToken\x12$\n" +
-	"\x0emax_tag_length\x18\x04 \x01(\rR\fmaxTagLength\x1al\n" +
-	"\x16DatadogTracingProvider\x12\x18\n" +
-	"\aservice\x18\x01 \x01(\tR\aservice\x12\x12\n" +
-	"\x04port\x18\x02 \x01(\rR\x04port\x12$\n" +
-	"\x0emax_tag_length\x18\x03 \x01(\rR\fmaxTagLength\x1al\n" +
-	"\x19SkyWalkingTracingProvider\x12\x18\n" +
-	"\aservice\x18\x01 \x01(\tR\aservice\x12\x12\n" +
-	"\x04port\x18\x02 \x01(\rR\x04port\x12!\n" +
-	"\faccess_token\x18\x03 \x01(\tR\vaccessToken\x1a\x8f\x05\n" +
-	"\x13StackdriverProvider\x12\x18\n" +
-	"\x05debug\x18\x01 \x01(\bB\x02\x18\x01R\x05debug\x12X\n" +
-	"\x18max_number_of_attributes\x18\x02 \x01(\v2\x1b.google.protobuf.Int64ValueB\x02\x18\x01R\x15maxNumberOfAttributes\x12Z\n" +
-	"\x19max_number_of_annotations\x18\x03 \x01(\v2\x1b.google.protobuf.Int64ValueB\x02\x18\x01R\x16maxNumberOfAnnotations\x12_\n" +
-	"\x1cmax_number_of_message_events\x18\x04 \x01(\v2\x1b.google.protobuf.Int64ValueB\x02\x18\x01R\x18maxNumberOfMessageEvents\x12$\n" +
-	"\x0emax_tag_length\x18\x05 \x01(\rR\fmaxTagLength\x12g\n" +
-	"\alogging\x18\x06 \x01(\v2M.istio.mesh.v1alpha1.MeshConfig.ExtensionProvider.StackdriverProvider.LoggingR\alogging\x1a\xb7\x01\n" +
-	"\aLogging\x12q\n" +
-	"\x06labels\x18\x01 \x03(\v2Y.istio.mesh.v1alpha1.MeshConfig.ExtensionProvider.StackdriverProvider.Logging.LabelsEntryR\x06labels\x1a9\n" +
-	"\vLabelsEntry\x12\x10\n" +
-	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
-	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\x1a\xd4\x02\n" +
-	"\x1eOpenCensusAgentTracingProvider\x12\x18\n" +
-	"\aservice\x18\x01 \x01(\tR\aservice\x12\x12\n" +
-	"\x04port\x18\x02 \x01(\rR\x04port\x12w\n" +
-	"\acontext\x18\x03 \x03(\x0e2].istio.mesh.v1alpha1.MeshConfig.ExtensionProvider.OpenCensusAgentTracingProvider.TraceContextR\acontext\x12$\n" +
-	"\x0emax_tag_length\x18\x04 \x01(\rR\fmaxTagLength\"e\n" +
-	"\fTraceContext\x12\x0f\n" +
-	"\vUNSPECIFIED\x10\x00\x12\x15\n" +
-	"\x11W3C_TRACE_CONTEXT\x10\x01\x12\f\n" +
-	"\bGRPC_BIN\x10\x02\x12\x17\n" +
-	"\x13CLOUD_TRACE_CONTEXT\x10\x03\x12\x06\n" +
-	"\x02B3\x10\x04\x1a\x1b\n" +
-	"\x19PrometheusMetricsProvider\x1a\xb7\x02\n" +
-	"\x1aEnvoyFileAccessLogProvider\x12\x12\n" +
-	"\x04path\x18\x01 \x01(\tR\x04path\x12u\n" +
-	"\n" +
-	"log_format\x18\x02 \x01(\v2V.istio.mesh.v1alpha1.MeshConfig.ExtensionProvider.EnvoyFileAccessLogProvider.LogFormatR\tlogFormat\x12*\n" +
-	"\x11omit_empty_values\x18\x03 \x01(\bR\x0fomitEmptyValues\x1ab\n" +
-	"\tLogFormat\x12\x14\n" +
-	"\x04text\x18\x01 \x01(\tH\x00R\x04text\x121\n" +
-	"\x06labels\x18\x02 \x01(\v2\x17.google.protobuf.StructH\x00R\x06labelsB\f\n" +
-	"\n" +
-	"log_format\x1a\x87\x03\n" +
-	"\x1aEnvoyHttpGrpcV3LogProvider\x12\x18\n" +
-	"\aservice\x18\x01 \x01(\tR\aservice\x12\x12\n" +
-	"\x04port\x18\x02 \x01(\rR\x04port\x12\x19\n" +
-	"\blog_name\x18\x03 \x01(\tR\alogName\x12<\n" +
-	"\x1bfilter_state_objects_to_log\x18\x04 \x03(\tR\x17filterStateObjectsToLog\x12H\n" +
-	"!additional_request_headers_to_log\x18\x05 \x03(\tR\x1dadditionalRequestHeadersToLog\x12J\n" +
-	"\"additional_response_headers_to_log\x18\x06 \x03(\tR\x1eadditionalResponseHeadersToLog\x12L\n" +
-	"#additional_response_trailers_to_log\x18\a \x03(\tR\x1fadditionalResponseTrailersToLog\x1a\xa2\x01\n" +
-	"\x19EnvoyTcpGrpcV3LogProvider\x12\x18\n" +
-	"\aservice\x18\x01 \x01(\tR\aservice\x12\x12\n" +
-	"\x04port\x18\x02 \x01(\rR\x04port\x12\x19\n" +
-	"\blog_name\x18\x03 \x01(\tR\alogName\x12<\n" +
-	"\x1bfilter_state_objects_to_log\x18\x04 \x03(\tR\x17filterStateObjectsToLog\x1a\xb4\x02\n" +
-	"\x1dEnvoyOpenTelemetryLogProvider\x12\x18\n" +
-	"\aservice\x18\x01 \x01(\tR\aservice\x12\x12\n" +
-	"\x04port\x18\x02 \x01(\rR\x04port\x12\x19\n" +
-	"\blog_name\x18\x03 \x01(\tR\alogName\x12x\n" +
-	"\n" +
-	"log_format\x18\x04 \x01(\v2Y.istio.mesh.v1alpha1.MeshConfig.ExtensionProvider.EnvoyOpenTelemetryLogProvider.LogFormatR\tlogFormat\x1aP\n" +
-	"\tLogFormat\x12\x12\n" +
-	"\x04text\x18\x01 \x01(\tR\x04text\x12/\n" +
-	"\x06labels\x18\x02 \x01(\v2\x17.google.protobuf.StructR\x06labels\x1a\xdd\b\n" +
-	"\x1cOpenTelemetryTracingProvider\x12\x18\n" +
-	"\aservice\x18\x01 \x01(\tR\aservice\x12\x12\n" +
-	"\x04port\x18\x02 \x01(\rR\x04port\x12$\n" +
-	"\x0emax_tag_length\x18\x03 \x01(\rR\fmaxTagLength\x12Q\n" +
-	"\x04http\x18\x04 \x01(\v2=.istio.mesh.v1alpha1.MeshConfig.ExtensionProvider.HttpServiceR\x04http\x12Q\n" +
-	"\x04grpc\x18\a \x01(\v2=.istio.mesh.v1alpha1.MeshConfig.ExtensionProvider.GrpcServiceR\x04grpc\x12r\n" +
-	"\x12resource_detectors\x18\x05 \x01(\v2C.istio.mesh.v1alpha1.MeshConfig.ExtensionProvider.ResourceDetectorsR\x11resourceDetectors\x12\x8e\x01\n" +
-	"\x1cservice_attribute_enrichment\x18\b \x01(\x0e2L.istio.mesh.v1alpha1.MeshConfig.ExtensionProvider.ServiceAttributeEnrichmentR\x1aserviceAttributeEnrichment\x12\x8e\x01\n" +
-	"\x11dynatrace_sampler\x18\x06 \x01(\v2_.istio.mesh.v1alpha1.MeshConfig.ExtensionProvider.OpenTelemetryTracingProvider.DynatraceSamplerH\x00R\x10dynatraceSampler\x1a\xa0\x03\n" +
-	"\x10DynatraceSampler\x12\x16\n" +
-	"\x06tenant\x18\x01 \x01(\tR\x06tenant\x12\x1d\n" +
-	"\n" +
-	"cluster_id\x18\x02 \x01(\x05R\tclusterId\x121\n" +
-	"\x15root_spans_per_minute\x18\x03 \x01(\rR\x12rootSpansPerMinute\x12\x8f\x01\n" +
-	"\fhttp_service\x18\x04 \x01(\v2l.istio.mesh.v1alpha1.MeshConfig.ExtensionProvider.OpenTelemetryTracingProvider.DynatraceSampler.DynatraceApiR\vhttpService\x1a\x8f\x01\n" +
-	"\fDynatraceApi\x12\x18\n" +
-	"\aservice\x18\x01 \x01(\tR\aservice\x12\x12\n" +
-	"\x04port\x18\x02 \x01(\rR\x04port\x12Q\n" +
-	"\x04http\x18\x03 \x01(\v2=.istio.mesh.v1alpha1.MeshConfig.ExtensionProvider.HttpServiceR\x04httpB\n" +
-	"\n" +
-	"\bsampling\x1aO\n" +
-	"\vSDSProvider\x12\x12\n" +
-	"\x04name\x18\x01 \x01(\tR\x04name\x12\x18\n" +
-	"\aservice\x18\x02 \x01(\tR\aservice\x12\x12\n" +
-	"\x04port\x18\x03 \x01(\rR\x04port\x1a\xae\x01\n" +
-	"\vHttpService\x12\x12\n" +
-	"\x04path\x18\x01 \x01(\tR\x04path\x123\n" +
-	"\atimeout\x18\x02 \x01(\v2\x19.google.protobuf.DurationR\atimeout\x12V\n" +
-	"\aheaders\x18\x03 \x03(\v2<.istio.mesh.v1alpha1.MeshConfig.ExtensionProvider.HttpHeaderR\aheaders\x1ae\n" +
-	"\n" +
-	"HttpHeader\x12\x12\n" +
-	"\x04name\x18\x01 \x01(\tR\x04name\x12\x16\n" +
-	"\x05value\x18\x02 \x01(\tH\x00R\x05value\x12\x1b\n" +
-	"\benv_name\x18\x03 \x01(\tH\x00R\aenvNameB\x0e\n" +
-	"\fheader_value\x1a\xd0\x02\n" +
-	"\x11ResourceDetectors\x12\x81\x01\n" +
-	"\venvironment\x18\x01 \x01(\v2_.istio.mesh.v1alpha1.MeshConfig.ExtensionProvider.ResourceDetectors.EnvironmentResourceDetectorR\venvironment\x12{\n" +
-	"\tdynatrace\x18\x02 \x01(\v2].istio.mesh.v1alpha1.MeshConfig.ExtensionProvider.ResourceDetectors.DynatraceResourceDetectorR\tdynatrace\x1a\x1d\n" +
-	"\x1bEnvironmentResourceDetector\x1a\x1b\n" +
-	"\x19DynatraceResourceDetector\x1a\xab\x01\n" +
-	"\vGrpcService\x123\n" +
-	"\atimeout\x18\x01 \x01(\v2\x19.google.protobuf.DurationR\atimeout\x12g\n" +
-	"\x10initial_metadata\x18\x02 \x03(\v2<.istio.mesh.v1alpha1.MeshConfig.ExtensionProvider.HttpHeaderR\x0finitialMetadata\"P\n" +
-	"\x1aServiceAttributeEnrichment\x12\x13\n" +
-	"\x0fISTIO_CANONICAL\x10\x00\x12\x1d\n" +
-	"\x19OTEL_SEMANTIC_CONVENTIONS\x10\x01B\n" +
-	"\n" +
-	"\bprovider\x1am\n" +
-	"\x10DefaultProviders\x12\x18\n" +
-	"\atracing\x18\x01 \x03(\tR\atracing\x12\x18\n" +
-	"\ametrics\x18\x02 \x03(\tR\ametrics\x12%\n" +
-	"\x0eaccess_logging\x18\x03 \x03(\tR\raccessLogging\x1a\xef\x01\n" +
-	"\x16ProxyPathNormalization\x12n\n" +
-	"\rnormalization\x18\x01 \x01(\x0e2H.istio.mesh.v1alpha1.MeshConfig.ProxyPathNormalization.NormalizationTypeR\rnormalization\"e\n" +
-	"\x11NormalizationType\x12\v\n" +
-	"\aDEFAULT\x10\x00\x12\b\n" +
-	"\x04NONE\x10\x01\x12\b\n" +
-	"\x04BASE\x10\x02\x12\x11\n" +
-	"\rMERGE_SLASHES\x10\x03\x12\x1c\n" +
-	"\x18DECODE_AND_MERGE_SLASHES\x10\x04\x1a\xf1\x01\n" +
-	"\tTLSConfig\x12g\n" +
-	"\x14min_protocol_version\x18\x01 \x01(\x0e25.istio.mesh.v1alpha1.MeshConfig.TLSConfig.TLSProtocolR\x12minProtocolVersion\x12\x1f\n" +
-	"\vecdh_curves\x18\x02 \x03(\tR\n" +
-	"ecdhCurves\x12#\n" +
-	"\rcipher_suites\x18\x03 \x03(\tR\fcipherSuites\"5\n" +
-	"\vTLSProtocol\x12\f\n" +
-	"\bTLS_AUTO\x10\x00\x12\v\n" +
-	"\aTLSV1_2\x10\x01\x12\v\n" +
-	"\aTLSV1_3\x10\x02\x1a\xcc\x01\n" +
-	"\x14DefaultTrafficPolicy\x12Z\n" +
-	"\x0fconnection_pool\x18\x01 \x01(\v21.istio.networking.v1alpha3.ConnectionPoolSettingsR\x0econnectionPool\x12X\n" +
-	"\x11outlier_detection\x18\x02 \x01(\v2+.istio.networking.v1alpha3.OutlierDetectionR\x10outlierDetection\"J\n" +
-	"\x15IngressControllerMode\x12\x0f\n" +
-	"\vUNSPECIFIED\x10\x00\x12\a\n" +
-	"\x03OFF\x10\x01\x12\v\n" +
-	"\aDEFAULT\x10\x02\x12\n" +
-	"\n" +
-	"\x06STRICT\x10\x03\"&\n" +
-	"\n" +
-	"AuthPolicy\x12\b\n" +
-	"\x04NONE\x10\x00\x12\x0e\n" +
-	"\n" +
-	"MUTUAL_TLS\x10\x01\"'\n" +
-	"\x11AccessLogEncoding\x12\b\n" +
-	"\x04TEXT\x10\x00\x12\b\n" +
-	"\x04JSON\x10\x01\"2\n" +
-	"\x0fH2UpgradePolicy\x12\x12\n" +
-	"\x0eDO_NOT_UPGRADE\x10\x00\x12\v\n" +
-	"\aUPGRADE\x10\x01J\x04\b1\x102J\x04\b\x01\x10\x02J\x04\b\x02\x10\x03J\x04\b\x03\x10\x04J\x04\b0\x101J\x04\b\x19\x10\x1aJ\x04\b\x1e\x10\x1fJ\x04\b\n" +
-	"\x10\vJ\x04\b\v\x10\fJ\x04\b\x0f\x10\x10J\x04\b\x10\x10\x11J\x04\b\x12\x10\x13J\x04\b\x13\x10\x14J\x04\b\x14\x10\x15J\x04\b\x15\x10\x16J\x04\b\x17\x10\x18J\x04\b\x1d\x10\x1eJ\x04\b5\x106J\x04\b%\x10&J\x04\b&\x10'J\x04\b'\x10(J\x04\bD\x10EJ\x04\bE\x10FR\rthrift_configR\x12mixer_check_serverR\x13mixer_report_serverR\x15disable_policy_checksR\x1adisable_mixer_http_reportsR\x16policy_check_fail_openR%sidecar_to_telemetry_session_affinityR\vauth_policyR\x11rds_refresh_delayR\rmixer_addressR\x1fenable_client_side_policy_checkR\fsds_uds_pathR\x11sds_refresh_delayR\x16enable_sds_token_mountR\x12sds_use_k8s_sa_jwtR\x1atermination_drain_durationR\x14disable_report_batchR\x18report_batch_max_entriesR\x15report_batch_max_timeR\x13file_flush_intervalR\x13file_flush_min_size\"\x81\x02\n" +
-	"\rLabelSelector\x12U\n" +
-	"\vmatchLabels\x18\x01 \x03(\v23.istio.mesh.v1alpha1.LabelSelector.MatchLabelsEntryR\vmatchLabels\x12Y\n" +
-	"\x10matchExpressions\x18\x02 \x03(\v2-.istio.mesh.v1alpha1.LabelSelectorRequirementR\x10matchExpressions\x1a>\n" +
-	"\x10MatchLabelsEntry\x12\x10\n" +
-	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
-	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"`\n" +
-	"\x18LabelSelectorRequirement\x12\x10\n" +
-	"\x03key\x18\x01 \x01(\tR\x03key\x12\x1a\n" +
-	"\boperator\x18\x02 \x01(\tR\boperator\x12\x16\n" +
-	"\x06values\x18\x03 \x03(\tR\x06values\"\xf8\x04\n" +
-	"\x16ServiceEntryVisibility\x12e\n" +
-	"\x12default_visibility\x18\x01 \x01(\x0e26.istio.mesh.v1alpha1.ServiceEntryVisibility.VisibilityR\x11defaultVisibility\x12*\n" +
-	"\x11apply_to_sidecars\x18\x02 \x01(\bR\x0fapplyToSidecars\x12N\n" +
-	"\bpolicies\x18\x03 \x03(\v22.istio.mesh.v1alpha1.ServiceEntryVisibility.PolicyR\bpolicies\x1a\xbe\x01\n" +
-	"\x06Policy\x12V\n" +
-	"\n" +
-	"visibility\x18\x01 \x01(\x0e26.istio.mesh.v1alpha1.ServiceEntryVisibility.VisibilityR\n" +
-	"visibility\x12\\\n" +
-	"\x0ematching_rules\x18\x02 \x03(\v25.istio.mesh.v1alpha1.ServiceEntryVisibility.MatchRuleR\rmatchingRules\x1ak\n" +
-	"\tMatchRule\x12S\n" +
-	"\x12namespace_selector\x18\x01 \x01(\v2\".istio.mesh.v1alpha1.LabelSelectorH\x00R\x11namespaceSelectorB\t\n" +
-	"\amatcher\"M\n" +
-	"\n" +
-	"Visibility\x12\x1a\n" +
-	"\x16VISIBILITY_UNSPECIFIED\x10\x00\x12\b\n" +
-	"\x04NONE\x10\x01\x12\r\n" +
-	"\tNAMESPACE\x10\x02\x12\n" +
-	"\n" +
-	"\x06PUBLIC\x10\x03\"\xcb\x01\n" +
-	"\fConfigSource\x12\x18\n" +
-	"\aaddress\x18\x01 \x01(\tR\aaddress\x12O\n" +
-	"\ftls_settings\x18\x02 \x01(\v2,.istio.networking.v1alpha3.ClientTLSSettingsR\vtlsSettings\x12P\n" +
-	"\x14subscribed_resources\x18\x03 \x03(\x0e2\x1d.istio.mesh.v1alpha1.ResourceR\x13subscribedResources\"K\n" +
-	"\vCertificate\x12\x1f\n" +
-	"\vsecret_name\x18\x01 \x01(\tR\n" +
-	"secretName\x12\x1b\n" +
-	"\tdns_names\x18\x02 \x03(\tR\bdnsNames* \n" +
-	"\bResource\x12\x14\n" +
-	"\x10SERVICE_REGISTRY\x10\x00B\x1cZ\x1aistio.io/api/mesh/v1alpha1b\x06proto3"
-
-	// Network provides information about the endpoints in a routable L3
+// Network provides information about the endpoints in a routable L3
 // network. A single routable L3 network can have one or more service
 // registries. Note that the network has no relation to the locality of the
 // endpoint. The endpoint locality will be obtained from the service
@@ -3872,29 +2960,7 @@ type NetworkIstioNetworkGateway struct {
 	Locality *string `json:"locality,omitempty"`
 }
 
-const fileMeshV1alpha1NetworkProtoRawDesc = "" +
-	"\n" +
-	"\x1bmesh/v1alpha1/network.proto\x12\x13istio.mesh.v1alpha1\x1a\x1fgoogle/api/field_behavior.proto\"\xb6\x03\n" +
-	"\aNetwork\x12Q\n" +
-	"\tendpoints\x18\x02 \x03(\v2-.istio.mesh.v1alpha1.Network.NetworkEndpointsB\x04\xe2A\x01\x02R\tendpoints\x12R\n" +
-	"\bgateways\x18\x03 \x03(\v20.istio.mesh.v1alpha1.Network.IstioNetworkGatewayB\x04\xe2A\x01\x02R\bgateways\x1a^\n" +
-	"\x10NetworkEndpoints\x12\x1d\n" +
-	"\tfrom_cidr\x18\x01 \x01(\tH\x00R\bfromCidr\x12%\n" +
-	"\rfrom_registry\x18\x02 \x01(\tH\x00R\ffromRegistryB\x04\n" +
-	"\x02ne\x1a\xa3\x01\n" +
-	"\x13IstioNetworkGateway\x124\n" +
-	"\x15registry_service_name\x18\x01 \x01(\tH\x00R\x13registryServiceName\x12\x1a\n" +
-	"\aaddress\x18\x02 \x01(\tH\x00R\aaddress\x12\x18\n" +
-	"\x04port\x18\x03 \x01(\rB\x04\xe2A\x01\x02R\x04port\x12\x1a\n" +
-	"\blocality\x18\x04 \x01(\tR\blocalityB\x04\n" +
-	"\x02gw\"\xbc\x01\n" +
-	"\fMeshNetworks\x12Q\n" +
-	"\bnetworks\x18\x01 \x03(\v2/.istio.mesh.v1alpha1.MeshNetworks.NetworksEntryB\x04\xe2A\x01\x02R\bnetworks\x1aY\n" +
-	"\rNetworksEntry\x12\x10\n" +
-	"\x03key\x18\x01 \x01(\tR\x03key\x122\n" +
-	"\x05value\x18\x02 \x01(\v2\x1c.istio.mesh.v1alpha1.NetworkR\x05value:\x028\x01B\x1cZ\x1aistio.io/api/mesh/v1alpha1b\x06proto3"
-
-	// AuthenticationPolicy defines how the proxy is authenticated when it connects to the control plane.
+// AuthenticationPolicy defines how the proxy is authenticated when it connects to the control plane.
 // It can be set for two different scopes, mesh-wide or set on a per-pod basis using the ProxyConfig annotation.
 // Mesh policy cannot be INHERIT.
 // +kubebuilder:validation:Enum=NONE;MUTUAL_TLS;INHERIT
@@ -4023,17 +3089,18 @@ const (
 	// Explicitly setting any field overrides the corresponding profile default.
 	//
 	// Defaults applied by this profile:
-	//   listener_per_connection_buffer_limit_bytes: 32768 (32 KiB)
-	//   cluster_per_connection_buffer_limit_bytes:  32768 (32 KiB)
-	//   http_idle_timeout:                          3600s (1 hour)
-	//   http_request_timeout:                       300s  (5 minutes)
-	//   http_stream_idle_timeout:                   300s  (5 minutes)
-	//   http_max_concurrent_streams:                100
-	//   http2_initial_stream_window_size:           65536 (64 KiB)
-	//   http2_initial_connection_window_size:       1048576 (1 MiB)
-	//   http_headers_with_underscores_action:       HEADERS_WITH_UNDERSCORES_REJECT_REQUEST
-	//   http_merge_slashes:                         true
-	//   http_path_with_escaped_slashes_action:      UNESCAPE_AND_REDIRECT
+	//
+	//	listener_per_connection_buffer_limit_bytes: 32768 (32 KiB)
+	//	cluster_per_connection_buffer_limit_bytes:  32768 (32 KiB)
+	//	http_idle_timeout:                          3600s (1 hour)
+	//	http_request_timeout:                       300s  (5 minutes)
+	//	http_stream_idle_timeout:                   300s  (5 minutes)
+	//	http_max_concurrent_streams:                100
+	//	http2_initial_stream_window_size:           65536 (64 KiB)
+	//	http2_initial_connection_window_size:       1048576 (1 MiB)
+	//	http_headers_with_underscores_action:       HEADERS_WITH_UNDERSCORES_REJECT_REQUEST
+	//	http_merge_slashes:                         true
+	//	http_path_with_escaped_slashes_action:      UNESCAPE_AND_REDIRECT
 	ProxyConfigConnectionSettingsProfileEdge ProxyConfigConnectionSettingsProfile = "EDGE"
 )
 
@@ -4100,10 +3167,12 @@ type Tracing struct {
 	// Ex:
 	// ```yaml
 	// custom_tags:
-	//   new_tag_name:
-	//     header:
-	//       name: custom-http-header-name
-	//       default_value: defaulted-value-from-custom-header
+	//
+	//	new_tag_name:
+	//	  header:
+	//	    name: custom-http-header-name
+	//	    default_value: defaulted-value-from-custom-header
+	//
 	// ```
 	// +hidefromdoc
 	CustomTags map[string]*TracingCustomTag `json:"customTags,omitempty"`
@@ -4341,12 +3410,14 @@ type MeshConfigProxyConfig struct {
 	// you can specify stats matcher as follows:
 	// ```yaml
 	// proxyStatsMatcher:
-	//   inclusionRegexps:
-	//     - .*outlier_detection.*
-	//     - .*upstream_rq_retry.*
-	//     - .*upstream_cx_.*
-	//   inclusionSuffixes:
-	//     - upstream_rq_timeout
+	//
+	//	inclusionRegexps:
+	//	  - .*outlier_detection.*
+	//	  - .*upstream_rq_retry.*
+	//	  - .*upstream_cx_.*
+	//	inclusionSuffixes:
+	//	  - upstream_rq_timeout
+	//
 	// ```
 	// Note including more Envoy stats might increase number of time series
 	// collected by prometheus significantly. Care needs to be taken on Prometheus
@@ -4375,37 +3446,43 @@ type MeshConfigProxyConfig struct {
 	//
 	// ```yaml
 	// proxyHeaders:
-	//   server:
-	//     value: "my-custom-server"
-	//   # Explicitly enable Request IDs.
-	//   # As this is the default, this has no effect.
-	//   requestId: {}
-	//   attemptCount:
-	//     disabled: true
+	//
+	//	server:
+	//	  value: "my-custom-server"
+	//	# Explicitly enable Request IDs.
+	//	# As this is the default, this has no effect.
+	//	requestId: {}
+	//	attemptCount:
+	//	  disabled: true
+	//
 	// ```
 	//
-	// Below shows an example of preserving the header case for HTTP 1.x requests
+	// # Below shows an example of preserving the header case for HTTP 1.x requests
 	//
 	// ```yaml
 	// proxyHeaders:
-	//   preserveHttp1HeaderCase: true
+	//
+	//	preserveHttp1HeaderCase: true
+	//
 	// ```
 	//
 	// Some headers are enabled by default, and require explicitly disabling. See below for an example of disabling all default-enabled headers:
 	//
 	// ```yaml
 	// proxyHeaders:
-	//   forwardedClientCert: SANITIZE
-	//   server:
-	//     disabled: true
-	//   requestId:
-	//     disabled: true
-	//   attemptCount:
-	//     disabled: true
-	//   envoyDebugHeaders:
-	//     disabled: true
-	//   metadataExchangeHeaders:
-	//     mode: IN_MESH
+	//
+	//	forwardedClientCert: SANITIZE
+	//	server:
+	//	  disabled: true
+	//	requestId:
+	//	  disabled: true
+	//	attemptCount:
+	//	  disabled: true
+	//	envoyDebugHeaders:
+	//	  disabled: true
+	//	metadataExchangeHeaders:
+	//	  mode: IN_MESH
+	//
 	// ```
 	ProxyHeaders *ProxyConfigProxyHeaders `json:"proxyHeaders,omitempty"`
 	// File flush interval for envoy flushes buffers to disk in milliseconds.
@@ -4640,7 +3717,7 @@ type ProxyConfigProxyHeaders struct {
 	// This header is disabled by default.
 	XForwardedHost *ProxyConfigProxyHeadersXForwardedHost `json:"xForwardedHost,omitempty"`
 	// Controls the `X-Forwarded-Port` header. If enabled, the `X-Forwarded-Port` header is header with the port value
-	// client used to connect to Envoy. It will be ignored if the ``x-forwarded-port`` header has been set by any
+	// client used to connect to Envoy. It will be ignored if the “x-forwarded-port“ header has been set by any
 	// trusted proxy in front of Envoy.
 	// This header is disabled by default.
 	XForwardedPort *ProxyConfigProxyHeadersXForwardedPort `json:"xForwardedPort,omitempty"`
@@ -4788,235 +3865,7 @@ type ProxyConfigProxyHeadersSetCurrentClientCertDetails struct {
 	Uri *bool `json:"uri,omitempty"`
 }
 
-const fileMeshV1alpha1ProxyProtoRawDesc = "" +
-	"\n" +
-	"\x19mesh/v1alpha1/proxy.proto\x12\x13istio.mesh.v1alpha1\x1a\x1egoogle/protobuf/duration.proto\x1a\x1egoogle/protobuf/wrappers.proto\x1a*networking/v1alpha3/destination_rule.proto\x1a(networking/v1alpha3/workload_group.proto\x1a%networking/v1beta1/proxy_config.proto\"\xed\x0e\n" +
-	"\aTracing\x12=\n" +
-	"\x06zipkin\x18\x01 \x01(\v2#.istio.mesh.v1alpha1.Tracing.ZipkinH\x00R\x06zipkin\x12F\n" +
-	"\tlightstep\x18\x02 \x01(\v2&.istio.mesh.v1alpha1.Tracing.LightstepH\x00R\tlightstep\x12@\n" +
-	"\adatadog\x18\x03 \x01(\v2$.istio.mesh.v1alpha1.Tracing.DatadogH\x00R\adatadog\x12L\n" +
-	"\vstackdriver\x18\x04 \x01(\v2(.istio.mesh.v1alpha1.Tracing.StackdriverH\x00R\vstackdriver\x12Z\n" +
-	"\x11open_census_agent\x18\t \x01(\v2,.istio.mesh.v1alpha1.Tracing.OpenCensusAgentH\x00R\x0fopenCensusAgent\x12M\n" +
-	"\vcustom_tags\x18\x05 \x03(\v2,.istio.mesh.v1alpha1.Tracing.CustomTagsEntryR\n" +
-	"customTags\x12-\n" +
-	"\x13max_path_tag_length\x18\x06 \x01(\rR\x10maxPathTagLength\x12\x1a\n" +
-	"\bsampling\x18\a \x01(\x01R\bsampling\x12O\n" +
-	"\ftls_settings\x18\b \x01(\v2,.istio.networking.v1alpha3.ClientTLSSettingsR\vtlsSettings\x12F\n" +
-	"\x11enable_istio_tags\x18\n" +
-	" \x01(\v2\x1a.google.protobuf.BoolValueR\x0fenableIstioTags\x1a\"\n" +
-	"\x06Zipkin\x12\x18\n" +
-	"\aaddress\x18\x01 \x01(\tR\aaddress\x1aH\n" +
-	"\tLightstep\x12\x18\n" +
-	"\aaddress\x18\x01 \x01(\tR\aaddress\x12!\n" +
-	"\faccess_token\x18\x02 \x01(\tR\vaccessToken\x1a#\n" +
-	"\aDatadog\x12\x18\n" +
-	"\aaddress\x18\x01 \x01(\tR\aaddress\x1a\xae\x02\n" +
-	"\vStackdriver\x12\x14\n" +
-	"\x05debug\x18\x01 \x01(\bR\x05debug\x12T\n" +
-	"\x18max_number_of_attributes\x18\x02 \x01(\v2\x1b.google.protobuf.Int64ValueR\x15maxNumberOfAttributes\x12V\n" +
-	"\x19max_number_of_annotations\x18\x03 \x01(\v2\x1b.google.protobuf.Int64ValueR\x16maxNumberOfAnnotations\x12[\n" +
-	"\x1cmax_number_of_message_events\x18\x04 \x01(\v2\x1b.google.protobuf.Int64ValueR\x18maxNumberOfMessageEvents\x1a\xe7\x01\n" +
-	"\x0fOpenCensusAgent\x12\x18\n" +
-	"\aaddress\x18\x01 \x01(\tR\aaddress\x12S\n" +
-	"\acontext\x18\x02 \x03(\x0e29.istio.mesh.v1alpha1.Tracing.OpenCensusAgent.TraceContextR\acontext\"e\n" +
-	"\fTraceContext\x12\x0f\n" +
-	"\vUNSPECIFIED\x10\x00\x12\x15\n" +
-	"\x11W3C_TRACE_CONTEXT\x10\x01\x12\f\n" +
-	"\bGRPC_BIN\x10\x02\x12\x17\n" +
-	"\x13CLOUD_TRACE_CONTEXT\x10\x03\x12\x06\n" +
-	"\x02B3\x10\x04\x1a\xe9\x01\n" +
-	"\tCustomTag\x12@\n" +
-	"\aliteral\x18\x01 \x01(\v2$.istio.mesh.v1alpha1.Tracing.LiteralH\x00R\aliteral\x12L\n" +
-	"\venvironment\x18\x02 \x01(\v2(.istio.mesh.v1alpha1.Tracing.EnvironmentH\x00R\venvironment\x12D\n" +
-	"\x06header\x18\x03 \x01(\v2*.istio.mesh.v1alpha1.Tracing.RequestHeaderH\x00R\x06headerB\x06\n" +
-	"\x04type\x1a\x1f\n" +
-	"\aLiteral\x12\x14\n" +
-	"\x05value\x18\x01 \x01(\tR\x05value\x1aF\n" +
-	"\vEnvironment\x12\x12\n" +
-	"\x04name\x18\x01 \x01(\tR\x04name\x12#\n" +
-	"\rdefault_value\x18\x02 \x01(\tR\fdefaultValue\x1aH\n" +
-	"\rRequestHeader\x12\x12\n" +
-	"\x04name\x18\x01 \x01(\tR\x04name\x12#\n" +
-	"\rdefault_value\x18\x02 \x01(\tR\fdefaultValue\x1ae\n" +
-	"\x0fCustomTagsEntry\x12\x10\n" +
-	"\x03key\x18\x01 \x01(\tR\x03key\x12<\n" +
-	"\x05value\x18\x02 \x01(\v2&.istio.mesh.v1alpha1.Tracing.CustomTagR\x05value:\x028\x01B\b\n" +
-	"\x06tracer\"F\n" +
-	"\x03SDS\x12\x18\n" +
-	"\aenabled\x18\x01 \x01(\bR\aenabled\x12%\n" +
-	"\x0fk8s_sa_jwt_path\x18\x02 \x01(\tR\fk8sSaJwtPath\"\xa7\x02\n" +
-	"\bTopology\x12.\n" +
-	"\x13num_trusted_proxies\x18\x01 \x01(\rR\x11numTrustedProxies\x12l\n" +
-	"\x1bforward_client_cert_details\x18\x02 \x01(\x0e2-.istio.mesh.v1alpha1.ForwardClientCertDetailsR\x18forwardClientCertDetails\x12_\n" +
-	"\x0eproxy_protocol\x18\x03 \x01(\v28.istio.mesh.v1alpha1.Topology.ProxyProtocolConfigurationR\rproxyProtocol\x1a\x1c\n" +
-	"\x1aProxyProtocolConfiguration\"\xa8\x03\n" +
-	"\x12PrivateKeyProvider\x12N\n" +
-	"\bcryptomb\x18\x02 \x01(\v20.istio.mesh.v1alpha1.PrivateKeyProvider.CryptoMbH\x00R\bcryptomb\x12?\n" +
-	"\x03qat\x18\x03 \x01(\v2+.istio.mesh.v1alpha1.PrivateKeyProvider.QATH\x00R\x03qat\x1a|\n" +
-	"\bCryptoMb\x128\n" +
-	"\n" +
-	"poll_delay\x18\x01 \x01(\v2\x19.google.protobuf.DurationR\tpollDelay\x126\n" +
-	"\bfallback\x18\x02 \x01(\v2\x1a.google.protobuf.BoolValueR\bfallback\x1aw\n" +
-	"\x03QAT\x128\n" +
-	"\n" +
-	"poll_delay\x18\x01 \x01(\v2\x19.google.protobuf.DurationR\tpollDelay\x126\n" +
-	"\bfallback\x18\x02 \x01(\v2\x1a.google.protobuf.BoolValueR\bfallbackB\n" +
-	"\n" +
-	"\bprovider\"\xfd9\n" +
-	"\vProxyConfig\x12\x1f\n" +
-	"\vconfig_path\x18\x01 \x01(\tR\n" +
-	"configPath\x12\x1f\n" +
-	"\vbinary_path\x18\x02 \x01(\tR\n" +
-	"binaryPath\x12)\n" +
-	"\x0fservice_cluster\x18\x03 \x01(\tH\x00R\x0eserviceCluster\x12g\n" +
-	"\x14tracing_service_name\x18$ \x01(\x0e23.istio.mesh.v1alpha1.ProxyConfig.TracingServiceNameH\x00R\x12tracingServiceName\x12@\n" +
-	"\x0edrain_duration\x18\x04 \x01(\v2\x19.google.protobuf.DurationR\rdrainDuration\x12+\n" +
-	"\x11discovery_address\x18\x06 \x01(\tR\x10discoveryAddress\x12U\n" +
-	"\x17discovery_refresh_delay\x18\a \x01(\v2\x19.google.protobuf.DurationB\x02\x18\x01R\x15discoveryRefreshDelay\x12)\n" +
-	"\x0ezipkin_address\x18\b \x01(\tB\x02\x18\x01R\rzipkinAddress\x12,\n" +
-	"\x12statsd_udp_address\x18\n" +
-	" \x01(\tR\x10statsdUdpAddress\x12E\n" +
-	"\x1denvoy_metrics_service_address\x18\x14 \x01(\tB\x02\x18\x01R\x1aenvoyMetricsServiceAddress\x12(\n" +
-	"\x10proxy_admin_port\x18\v \x01(\x05R\x0eproxyAdminPort\x12/\n" +
-	"\x11availability_zone\x18\f \x01(\tB\x02\x18\x01R\x10availabilityZone\x12d\n" +
-	"\x19control_plane_auth_policy\x18\r \x01(\x0e2).istio.mesh.v1alpha1.AuthenticationPolicyR\x16controlPlaneAuthPolicy\x12,\n" +
-	"\x12custom_config_file\x18\x0e \x01(\tR\x10customConfigFile\x12(\n" +
-	"\x10stat_name_length\x18\x0f \x01(\x05R\x0estatNameLength\x12=\n" +
-	"\vconcurrency\x18\x10 \x01(\v2\x1b.google.protobuf.Int32ValueR\vconcurrency\x12A\n" +
-	"\x1dproxy_bootstrap_template_path\x18\x11 \x01(\tR\x1aproxyBootstrapTemplatePath\x12e\n" +
-	"\x11interception_mode\x18\x12 \x01(\x0e28.istio.mesh.v1alpha1.ProxyConfig.InboundInterceptionModeR\x10interceptionMode\x126\n" +
-	"\atracing\x18\x13 \x01(\v2\x1c.istio.mesh.v1alpha1.TracingR\atracing\x12.\n" +
-	"\x03sds\x18\x15 \x01(\v2\x18.istio.mesh.v1alpha1.SDSB\x02\x18\x01R\x03sds\x12[\n" +
-	"\x18envoy_access_log_service\x18\x16 \x01(\v2\".istio.mesh.v1alpha1.RemoteServiceR\x15envoyAccessLogService\x12V\n" +
-	"\x15envoy_metrics_service\x18\x17 \x01(\v2\".istio.mesh.v1alpha1.RemoteServiceR\x13envoyMetricsService\x12Z\n" +
-	"\x0eproxy_metadata\x18\x18 \x03(\v23.istio.mesh.v1alpha1.ProxyConfig.ProxyMetadataEntryR\rproxyMetadata\x12Z\n" +
-	"\x0eruntime_values\x18% \x03(\v23.istio.mesh.v1alpha1.ProxyConfig.RuntimeValuesEntryR\rruntimeValues\x12\x1f\n" +
-	"\vstatus_port\x18\x1a \x01(\x05R\n" +
-	"statusPort\x12&\n" +
-	"\x0fextra_stat_tags\x18\x1b \x03(\tR\rextraStatTags\x12H\n" +
-	"\x10gateway_topology\x18\x1c \x01(\v2\x1d.istio.mesh.v1alpha1.TopologyR\x0fgatewayTopology\x12W\n" +
-	"\x1atermination_drain_duration\x18\x1d \x01(\v2\x19.google.protobuf.DurationR\x18terminationDrainDuration\x12\x17\n" +
-	"\amesh_id\x18\x1e \x01(\tR\x06meshId\x12R\n" +
-	"\x0freadiness_probe\x18\x1f \x01(\v2).istio.networking.v1alpha3.ReadinessProbeR\x0ereadinessProbe\x12b\n" +
-	"\x13proxy_stats_matcher\x18  \x01(\v22.istio.mesh.v1alpha1.ProxyConfig.ProxyStatsMatcherR\x11proxyStatsMatcher\x12h\n" +
-	"#hold_application_until_proxy_starts\x18! \x01(\v2\x1a.google.protobuf.BoolValueR\x1fholdApplicationUntilProxyStarts\x12.\n" +
-	"\x13ca_certificates_pem\x18\" \x03(\tR\x11caCertificatesPem\x12:\n" +
-	"\x05image\x18# \x01(\v2$.istio.networking.v1beta1.ProxyImageR\x05image\x12Y\n" +
-	"\x14private_key_provider\x18& \x01(\v2'.istio.mesh.v1alpha1.PrivateKeyProviderR\x12privateKeyProvider\x12R\n" +
-	"\rproxy_headers\x18' \x01(\v2-.istio.mesh.v1alpha1.ProxyConfig.ProxyHeadersR\fproxyHeaders\x12I\n" +
-	"\x13file_flush_interval\x18( \x01(\v2\x19.google.protobuf.DurationR\x11fileFlushInterval\x122\n" +
-	"\x16file_flush_min_size_kb\x18) \x01(\rR\x12fileFlushMinSizeKb\x12G\n" +
-	"\x11stats_compression\x18* \x01(\v2\x1a.google.protobuf.BoolValueR\x10statsCompression\x12d\n" +
-	"\x13connection_settings\x18+ \x01(\v23.istio.mesh.v1alpha1.ProxyConfig.ConnectionSettingsR\x12connectionSettings\x1a@\n" +
-	"\x12ProxyMetadataEntry\x12\x10\n" +
-	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
-	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\x1a@\n" +
-	"\x12RuntimeValuesEntry\x12\x10\n" +
-	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
-	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\x1a\x9e\x01\n" +
-	"\x11ProxyStatsMatcher\x12-\n" +
-	"\x12inclusion_prefixes\x18\x01 \x03(\tR\x11inclusionPrefixes\x12-\n" +
-	"\x12inclusion_suffixes\x18\x02 \x03(\tR\x11inclusionSuffixes\x12+\n" +
-	"\x11inclusion_regexps\x18\x03 \x03(\tR\x10inclusionRegexps\x1a\xa5\x0f\n" +
-	"\fProxyHeaders\x12a\n" +
-	"\x15forwarded_client_cert\x18\x01 \x01(\x0e2-.istio.mesh.v1alpha1.ForwardClientCertDetailsR\x13forwardedClientCert\x12\x8f\x01\n" +
-	"\x1fset_current_client_cert_details\x18\a \x01(\v2I.istio.mesh.v1alpha1.ProxyConfig.ProxyHeaders.SetCurrentClientCertDetailsR\x1bsetCurrentClientCertDetails\x12V\n" +
-	"\n" +
-	"request_id\x18\x03 \x01(\v27.istio.mesh.v1alpha1.ProxyConfig.ProxyHeaders.RequestIdR\trequestId\x12L\n" +
-	"\x06server\x18\x02 \x01(\v24.istio.mesh.v1alpha1.ProxyConfig.ProxyHeaders.ServerR\x06server\x12_\n" +
-	"\rattempt_count\x18\x04 \x01(\v2:.istio.mesh.v1alpha1.ProxyConfig.ProxyHeaders.AttemptCountR\fattemptCount\x12o\n" +
-	"\x13envoy_debug_headers\x18\x05 \x01(\v2?.istio.mesh.v1alpha1.ProxyConfig.ProxyHeaders.EnvoyDebugHeadersR\x11envoyDebugHeaders\x12\x81\x01\n" +
-	"\x19metadata_exchange_headers\x18\x06 \x01(\v2E.istio.mesh.v1alpha1.ProxyConfig.ProxyHeaders.MetadataExchangeHeadersR\x17metadataExchangeHeaders\x12W\n" +
-	"\x1apreserve_http1_header_case\x18( \x01(\v2\x1a.google.protobuf.BoolValueR\x17preserveHttp1HeaderCase\x12f\n" +
-	"\x10x_forwarded_host\x18) \x01(\v2<.istio.mesh.v1alpha1.ProxyConfig.ProxyHeaders.XForwardedHostR\x0exForwardedHost\x12f\n" +
-	"\x10x_forwarded_port\x18* \x01(\v2<.istio.mesh.v1alpha1.ProxyConfig.ProxyHeaders.XForwardedPortR\x0exForwardedPort\x1aV\n" +
-	"\x06Server\x126\n" +
-	"\bdisabled\x18\x01 \x01(\v2\x1a.google.protobuf.BoolValueR\bdisabled\x12\x14\n" +
-	"\x05value\x18\x02 \x01(\tR\x05value\x1aC\n" +
-	"\tRequestId\x126\n" +
-	"\bdisabled\x18\x01 \x01(\v2\x1a.google.protobuf.BoolValueR\bdisabled\x1aF\n" +
-	"\fAttemptCount\x126\n" +
-	"\bdisabled\x18\x01 \x01(\v2\x1a.google.protobuf.BoolValueR\bdisabled\x1aF\n" +
-	"\x0eXForwardedHost\x124\n" +
-	"\aenabled\x18\x01 \x01(\v2\x1a.google.protobuf.BoolValueR\aenabled\x1aF\n" +
-	"\x0eXForwardedPort\x124\n" +
-	"\aenabled\x18\x01 \x01(\v2\x1a.google.protobuf.BoolValueR\aenabled\x1aK\n" +
-	"\x11EnvoyDebugHeaders\x126\n" +
-	"\bdisabled\x18\x01 \x01(\v2\x1a.google.protobuf.BoolValueR\bdisabled\x1aq\n" +
-	"\x17MetadataExchangeHeaders\x12V\n" +
-	"\x04mode\x18\x01 \x01(\x0e2B.istio.mesh.v1alpha1.ProxyConfig.ProxyHeaders.MetadataExchangeModeR\x04mode\x1a\x91\x02\n" +
-	"\x1bSetCurrentClientCertDetails\x124\n" +
-	"\asubject\x18\x01 \x01(\v2\x1a.google.protobuf.BoolValueR\asubject\x12.\n" +
-	"\x04cert\x18\x02 \x01(\v2\x1a.google.protobuf.BoolValueR\x04cert\x120\n" +
-	"\x05chain\x18\x03 \x01(\v2\x1a.google.protobuf.BoolValueR\x05chain\x12,\n" +
-	"\x03dns\x18\x04 \x01(\v2\x1a.google.protobuf.BoolValueR\x03dns\x12,\n" +
-	"\x03uri\x18\x05 \x01(\v2\x1a.google.protobuf.BoolValueR\x03uri\"2\n" +
-	"\x14MetadataExchangeMode\x12\r\n" +
-	"\tUNDEFINED\x10\x00\x12\v\n" +
-	"\aIN_MESH\x10\x01\x1a\xa9\x11\n" +
-	"\x12ConnectionSettings\x12U\n" +
-	"\aprofile\x18\x01 \x01(\x0e2;.istio.mesh.v1alpha1.ProxyConfig.ConnectionSettings.ProfileR\aprofile\x12v\n" +
-	"*listener_per_connection_buffer_limit_bytes\x18\x02 \x01(\v2\x1b.google.protobuf.Int32ValueR%listenerPerConnectionBufferLimitBytes\x12t\n" +
-	")cluster_per_connection_buffer_limit_bytes\x18\x03 \x01(\v2\x1b.google.protobuf.Int32ValueR$clusterPerConnectionBufferLimitBytes\x12E\n" +
-	"\x11http_idle_timeout\x18\x04 \x01(\v2\x19.google.protobuf.DurationR\x0fhttpIdleTimeout\x12Z\n" +
-	"\x1chttp_max_connection_duration\x18\x05 \x01(\v2\x19.google.protobuf.DurationR\x19httpMaxConnectionDuration\x12G\n" +
-	"\x12http_drain_timeout\x18\x06 \x01(\v2\x19.google.protobuf.DurationR\x10httpDrainTimeout\x12K\n" +
-	"\x14http_request_timeout\x18\a \x01(\v2\x19.google.protobuf.DurationR\x12httpRequestTimeout\x12Z\n" +
-	"\x1chttp_request_headers_timeout\x18\b \x01(\v2\x19.google.protobuf.DurationR\x19httpRequestHeadersTimeout\x12R\n" +
-	"\x18http_stream_idle_timeout\x18\t \x01(\v2\x19.google.protobuf.DurationR\x15httpStreamIdleTimeout\x12R\n" +
-	"\x18http_max_stream_duration\x18\n" +
-	" \x01(\v2\x19.google.protobuf.DurationR\x15httpMaxStreamDuration\x12Z\n" +
-	"\x1bhttp_max_concurrent_streams\x18\v \x01(\v2\x1b.google.protobuf.Int32ValueR\x18httpMaxConcurrentStreams\x12c\n" +
-	" http2_initial_stream_window_size\x18\f \x01(\v2\x1b.google.protobuf.Int32ValueR\x1chttp2InitialStreamWindowSize\x12k\n" +
-	"$http2_initial_connection_window_size\x18\r \x01(\v2\x1b.google.protobuf.Int32ValueR http2InitialConnectionWindowSize\x12\xa0\x01\n" +
-	"$http_headers_with_underscores_action\x18\x0e \x01(\x0e2P.istio.mesh.v1alpha1.ProxyConfig.ConnectionSettings.HeadersWithUnderscoresActionR httpHeadersWithUnderscoresAction\x12H\n" +
-	"\x12http_merge_slashes\x18\x0f \x01(\v2\x1a.google.protobuf.BoolValueR\x10httpMergeSlashes\x12\xa1\x01\n" +
-	"%http_path_with_escaped_slashes_action\x18\x10 \x01(\x0e2P.istio.mesh.v1alpha1.ProxyConfig.ConnectionSettings.PathWithEscapedSlashesActionR httpPathWithEscapedSlashesAction\x12W\n" +
-	"\x19listener_connection_limit\x18\x11 \x01(\v2\x1b.google.protobuf.Int32ValueR\x17listenerConnectionLimit\x12h\n" +
-	"\"global_downstream_connection_limit\x18\x12 \x01(\v2\x1b.google.protobuf.Int32ValueR\x1fglobalDownstreamConnectionLimit\" \n" +
-	"\aProfile\x12\v\n" +
-	"\aSIDECAR\x10\x00\x12\b\n" +
-	"\x04EDGE\x10\x01\"\xc3\x01\n" +
-	"\x1cHeadersWithUnderscoresAction\x12(\n" +
-	"$HEADERS_WITH_UNDERSCORES_UNSPECIFIED\x10\x00\x12\"\n" +
-	"\x1eHEADERS_WITH_UNDERSCORES_ALLOW\x10\x01\x12+\n" +
-	"'HEADERS_WITH_UNDERSCORES_REJECT_REQUEST\x10\x02\x12(\n" +
-	"$HEADERS_WITH_UNDERSCORES_DROP_HEADER\x10\x03\"\xa6\x01\n" +
-	"\x1cPathWithEscapedSlashesAction\x12)\n" +
-	"%PATH_WITH_ESCAPED_SLASHES_UNSPECIFIED\x10\x00\x12\x12\n" +
-	"\x0eKEEP_UNCHANGED\x10\x01\x12\x12\n" +
-	"\x0eREJECT_REQUEST\x10\x02\x12\x19\n" +
-	"\x15UNESCAPE_AND_REDIRECT\x10\x03\x12\x18\n" +
-	"\x14UNESCAPE_AND_FORWARD\x10\x04\"l\n" +
-	"\x12TracingServiceName\x12\x1b\n" +
-	"\x17APP_LABEL_AND_NAMESPACE\x10\x00\x12\x17\n" +
-	"\x13CANONICAL_NAME_ONLY\x10\x01\x12 \n" +
-	"\x1cCANONICAL_NAME_AND_NAMESPACE\x10\x02\"=\n" +
-	"\x17InboundInterceptionMode\x12\f\n" +
-	"\bREDIRECT\x10\x00\x12\n" +
-	"\n" +
-	"\x06TPROXY\x10\x01\x12\b\n" +
-	"\x04NONE\x10\x02B\x0e\n" +
-	"\fcluster_nameJ\x04\b\x05\x10\x06J\x04\b\t\x10\n" +
-	"R\x18parent_shutdown_durationR\x0fconnect_timeout\"\xeb\x01\n" +
-	"\rRemoteService\x12\x18\n" +
-	"\aaddress\x18\x01 \x01(\tR\aaddress\x12O\n" +
-	"\ftls_settings\x18\x02 \x01(\v2,.istio.networking.v1alpha3.ClientTLSSettingsR\vtlsSettings\x12o\n" +
-	"\rtcp_keepalive\x18\x03 \x01(\v2J.istio.networking.v1alpha3.ConnectionPoolSettings.TCPSettings.TcpKeepaliveR\ftcpKeepalive*>\n" +
-	"\x14AuthenticationPolicy\x12\b\n" +
-	"\x04NONE\x10\x00\x12\x0e\n" +
-	"\n" +
-	"MUTUAL_TLS\x10\x01\x12\f\n" +
-	"\aINHERIT\x10\xe8\a*\x88\x01\n" +
-	"\x18ForwardClientCertDetails\x12\r\n" +
-	"\tUNDEFINED\x10\x00\x12\f\n" +
-	"\bSANITIZE\x10\x01\x12\x10\n" +
-	"\fFORWARD_ONLY\x10\x02\x12\x12\n" +
-	"\x0eAPPEND_FORWARD\x10\x03\x12\x10\n" +
-	"\fSANITIZE_SET\x10\x04\x12\x17\n" +
-	"\x13ALWAYS_FORWARD_ONLY\x10\x05B\x1cZ\x1aistio.io/api/mesh/v1alpha1b\x06proto3"
-
-	// The following values are used to construct proxy image url.
+// The following values are used to construct proxy image url.
 // format: `${hub}/${image_name}/${tag}-${image_type}`,
 // example: `registry.istio.io/release/proxyv2:1.11.1` or `registry.istio.io/release/proxyv2:1.11.1-distroless`.
 // This information was previously part of the Values API.
@@ -5137,31 +3986,8 @@ type PolicyTargetReference struct {
 	Namespace *string `json:"namespace,omitempty"`
 }
 
-const fileTypeV1beta1SelectorProtoRawDesc = "" +
-	"\n" +
-	"\x1btype/v1beta1/selector.proto\x12\x12istio.type.v1beta1\x1a\x1fgoogle/api/field_behavior.proto\"\xac\x01\n" +
-	"\x10WorkloadSelector\x12X\n" +
-	"\fmatch_labels\x18\x01 \x03(\v25.istio.type.v1beta1.WorkloadSelector.MatchLabelsEntryR\vmatchLabels\x1a>\n" +
-	"\x10MatchLabelsEntry\x12\x10\n" +
-	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
-	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\",\n" +
-	"\fPortSelector\x12\x1c\n" +
-	"\x06number\x18\x01 \x01(\rB\x04\xe2A\x01\x02R\x06number\"\x7f\n" +
-	"\x15PolicyTargetReference\x12\x14\n" +
-	"\x05group\x18\x01 \x01(\tR\x05group\x12\x18\n" +
-	"\x04kind\x18\x02 \x01(\tB\x04\xe2A\x01\x02R\x04kind\x12\x18\n" +
-	"\x04name\x18\x03 \x01(\tB\x04\xe2A\x01\x02R\x04name\x12\x1c\n" +
-	"\tnamespace\x18\x04 \x01(\tR\tnamespace*L\n" +
-	"\fWorkloadMode\x12\r\n" +
-	"\tUNDEFINED\x10\x00\x12\n" +
-	"\n" +
-	"\x06CLIENT\x10\x01\x12\n" +
-	"\n" +
-	"\x06SERVER\x10\x02\x12\x15\n" +
-	"\x11CLIENT_AND_SERVER\x10\x03B\x1bZ\x19istio.io/api/type/v1beta1b\x06proto3"
-
-	// Policy for upgrading http1.1 connections to http2.
-	// +kubebuilder:validation:Enum=DEFAULT;DO_NOT_UPGRADE;UPGRADE
+// Policy for upgrading http1.1 connections to http2.
+// +kubebuilder:validation:Enum=DEFAULT;DO_NOT_UPGRADE;UPGRADE
 type ConnectionPoolSettingsHTTPSettingsH2UpgradePolicy string
 
 const (
@@ -5328,13 +4154,6 @@ type OutlierDetection struct {
 	// if the value of `consecutiveGatewayErrors` is greater than or equal to
 	// the value of `consecutive5xxErrors`, `consecutiveGatewayErrors` will have
 	// no effect.
-	//
-	// Because this threshold only counts *consecutive* failures, a host whose
-	// errors are interleaved with successful requests may never reach it even
-	// if its overall failure rate is high, e.g. a host that fails every other
-	// request will never accumulate 5 consecutive errors. Use
-	// `failurePercentageThreshold` to eject hosts based on failure rate over
-	// the analysis `interval` instead of requiring consecutive failures.
 	Consecutive5XxErrors *uint32 `json:"consecutive5xxErrors,omitempty"`
 	// Time interval between ejection sweep analysis. format:
 	// 1h/1m/1s/1ms. MUST be >=1ms. Default is 10s.
@@ -5370,17 +4189,6 @@ type OutlierDetection struct {
 	// +protoc-gen-crd:list-value-validation:Minimum=100
 	// +protoc-gen-crd:list-value-validation:Maximum=599
 	OutlierDetectionHttpErrorCodes []uint32 `json:"outlierDetectionHttpErrorCodes,omitempty"`
-	// The failure percentage to use when determining failure percentage-based outlier detection. If
-	// the failure percentage of a given host is greater than or equal to this value, it will be
-	// ejected. Defaults to 85.
-	//
-	// Unlike `consecutive5xxErrors` and `consecutiveGatewayErrors`, this does not require failures
-	// to occur back-to-back, so it will still eject a host whose failure rate is high but whose
-	// errors are interspersed with successful requests.
-	//
-	// +kubebuilder:validation:Maximum=100
-	// +kubebuilder:validation:Minimum=0
-	FailurePercentageThreshold *uint32 `json:"failurePercentageThreshold,omitempty"`
 }
 
 // SSL/TLS related settings for upstream connections. See Envoy's [TLS
@@ -5484,17 +4292,6 @@ type ClientTLSSettings struct {
 	// Otherwise the field will be applicable only at gateways, and
 	// sidecars will continue to use the certificate paths.
 	CredentialName *string `json:"credentialName,omitempty"`
-	// The name of the secret or the configmap that holds CA certificates used to
-	// verify the server's certificate. Allows sourcing the trust bundle
-	// independently from `credentialName`.
-	//
-	// Applies to `SIMPLE` and `MUTUAL` TLS modes. Should be empty when using `ISTIO_MUTUAL`.
-	//
-	// **NOTE:** This field is applicable at sidecars only if
-	// `DestinationRule` has a `workloadSelector` specified.
-	// Otherwise the field will be applicable only at gateways, and
-	// sidecars will continue to use the certificate paths.
-	CaCertCredentialName *string `json:"caCertCredentialName,omitempty"`
 	// A list of alternate names to verify the subject identity in the
 	// certificate. If specified, the proxy will verify that the server
 	// certificate's subject alt name matches one of the specified values.
@@ -5584,21 +4381,22 @@ type LocalityLoadBalancerSetting struct {
 	// failoverPriority is an ordered list of labels used to sort endpoints to do priority based load balancing.
 	// This is to support traffic failover across different groups of endpoints.
 	// Two kinds of labels can be specified:
-	// - Specify only label keys `[key1, key2, key3]`, istio would compare the label values of client with endpoints.
-	//   Suppose there are total N label keys `[key1, key2, key3, ...keyN]` specified:
 	//
-	//   1. Endpoints matching all N labels with the client proxy have priority P(0) i.e. the highest priority.
-	//   2. Endpoints matching the first N-1 labels with the client proxy have priority P(1) i.e. second highest priority.
-	//   3. By extension of this logic, endpoints matching only the first label with the client proxy has priority P(N-1) i.e. second lowest priority.
-	//   4. All the other endpoints have priority P(N) i.e. lowest priority.
+	//   - Specify only label keys `[key1, key2, key3]`, istio would compare the label values of client with endpoints.
+	//     Suppose there are total N label keys `[key1, key2, key3, ...keyN]` specified:
 	//
-	// - Specify labels with key and value `[key1=value1, key2=value2, key3=value3]`, istio would compare the labels with endpoints.
-	//   Suppose there are total N labels `[key1=value1, key2=value2, key3=value3, ...keyN=valueN]` specified:
+	//     1. Endpoints matching all N labels with the client proxy have priority P(0) i.e. the highest priority.
+	//     2. Endpoints matching the first N-1 labels with the client proxy have priority P(1) i.e. second highest priority.
+	//     3. By extension of this logic, endpoints matching only the first label with the client proxy has priority P(N-1) i.e. second lowest priority.
+	//     4. All the other endpoints have priority P(N) i.e. lowest priority.
 	//
-	//   1. Endpoints matching all N labels have priority P(0) i.e. the highest priority.
-	//   2. Endpoints matching the first N-1 labels have priority P(1) i.e. second highest priority.
-	//   3. By extension of this logic, endpoints matching only the first label has priority P(N-1) i.e. second lowest priority.
-	//   4. All the other endpoints have priority P(N) i.e. lowest priority.
+	//   - Specify labels with key and value `[key1=value1, key2=value2, key3=value3]`, istio would compare the labels with endpoints.
+	//     Suppose there are total N labels `[key1=value1, key2=value2, key3=value3, ...keyN=valueN]` specified:
+	//
+	//     1. Endpoints matching all N labels have priority P(0) i.e. the highest priority.
+	//     2. Endpoints matching the first N-1 labels have priority P(1) i.e. second highest priority.
+	//     3. By extension of this logic, endpoints matching only the first label has priority P(N-1) i.e. second lowest priority.
+	//     4. All the other endpoints have priority P(N) i.e. lowest priority.
 	//
 	// Note: For a label to be considered for match, the previous labels must match, i.e. nth label would be considered matched only if first n-1 labels match.
 	//
@@ -5763,21 +4561,22 @@ type ZoneAwareLoadBalancerSetting struct {
 	// `topology.istio.io/subzone` labels.
 	//
 	// Two kinds of labels can be specified:
-	// - Specify only label keys `[key1, key2, key3]`, istio would compare the label values of client with endpoints.
-	//   Suppose there are total N label keys `[key1, key2, key3, ...keyN]` specified:
 	//
-	//   1. Endpoints matching all N labels with the client proxy have priority P(0) i.e. the highest priority.
-	//   2. Endpoints matching the first N-1 labels with the client proxy have priority P(1) i.e. second highest priority.
-	//   3. By extension of this logic, endpoints matching only the first label with the client proxy has priority P(N-1) i.e. second lowest priority.
-	//   4. All the other endpoints have priority P(N) i.e. lowest priority.
+	//   - Specify only label keys `[key1, key2, key3]`, istio would compare the label values of client with endpoints.
+	//     Suppose there are total N label keys `[key1, key2, key3, ...keyN]` specified:
 	//
-	// - Specify labels with key and value `[key1=value1, key2=value2, key3=value3]`, istio would compare the labels with endpoints.
-	//   Suppose there are total N labels `[key1=value1, key2=value2, key3=value3, ...keyN=valueN]` specified:
+	//     1. Endpoints matching all N labels with the client proxy have priority P(0) i.e. the highest priority.
+	//     2. Endpoints matching the first N-1 labels with the client proxy have priority P(1) i.e. second highest priority.
+	//     3. By extension of this logic, endpoints matching only the first label with the client proxy has priority P(N-1) i.e. second lowest priority.
+	//     4. All the other endpoints have priority P(N) i.e. lowest priority.
 	//
-	//   1. Endpoints matching all N labels have priority P(0) i.e. the highest priority.
-	//   2. Endpoints matching the first N-1 labels have priority P(1) i.e. second highest priority.
-	//   3. By extension of this logic, endpoints matching only the first label has priority P(N-1) i.e. second lowest priority.
-	//   4. All the other endpoints have priority P(N) i.e. lowest priority.
+	//   - Specify labels with key and value `[key1=value1, key2=value2, key3=value3]`, istio would compare the labels with endpoints.
+	//     Suppose there are total N labels `[key1=value1, key2=value2, key3=value3, ...keyN=valueN]` specified:
+	//
+	//     1. Endpoints matching all N labels have priority P(0) i.e. the highest priority.
+	//     2. Endpoints matching the first N-1 labels have priority P(1) i.e. second highest priority.
+	//     3. By extension of this logic, endpoints matching only the first label has priority P(N-1) i.e. second lowest priority.
+	//     4. All the other endpoints have priority P(N) i.e. lowest priority.
 	//
 	// Note: For a label to be considered for match, the previous labels must match, i.e. nth label would be considered matched only if first n-1 labels match.
 	//
@@ -5858,8 +4657,10 @@ type ConnectionPoolSettingsTCPSettings struct {
 	// annotation) which applies to all inbound connections.
 	// ```
 	// proxy.istio.io/config: |-
-	//    proxyMetadata:
-	//       ISTIO_META_IDLE_TIMEOUT: "100s"
+	//
+	//	proxyMetadata:
+	//	   ISTIO_META_IDLE_TIMEOUT: "100s"
+	//
 	// ```
 	// +protoc-gen-crd:duration-validation:none
 	IdleTimeout *metav1.Duration `json:"idleTimeout,omitempty"`
